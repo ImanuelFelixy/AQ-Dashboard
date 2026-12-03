@@ -17,9 +17,9 @@
 
 return [
     // Sementara = output harian tertinggi yang pernah tercatat (Okt 2026).
-    'CUT'  => ['kapasitas' => 300, 'sumber' => 'PERKIRAAN'],
-    'SE'   => ['kapasitas' => 100,  'sumber' => 'PERKIRAAN'],
-    'DE'   => ['kapasitas' => 100, 'sumber' => 'PERKIRAAN'],
-    'JET'  => ['kapasitas' => 100, 'sumber' => 'PERKIRAAN'],
-    'TEMP' => ['kapasitas' => 100, 'sumber' => 'PERKIRAAN'],
+    'CUT'  => ['kapasitas' => 600, 'sumber' => 'RESMI'],
+    'SE'   => ['kapasitas' => 80,  'sumber' => 'RESMI'],
+    'DE'   => ['kapasitas' => 400, 'sumber' => 'RESMI'],
+    'JET'  => ['kapasitas' => 150, 'sumber' => 'RESMI'],
+    'TEMP' => ['kapasitas' => 340, 'sumber' => 'RESMI'],
 ];

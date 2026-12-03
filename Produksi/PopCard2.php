@@ -46,14 +46,17 @@ if (isset($_GET['action'])) {
                     sb.no_sb,
                     sb.tgl_trans,
                     sb.no_pb,
-                    sb.id_barang,
-                    mb.nama_barang,
+                    pb.kode_barang,
+                    i.nama_barang,
                     sb.keluar
-                FROM serah_barang sb
+                FROM sb sb
 
-                LEFT JOIN master_barang mb
-                    ON mb.id_barang = sb.id_barang
+                LEFT JOIN pb pb
+                    ON pb.no_pb = sb.no_pb
 
+                LEFT JOIN items i
+                    ON i.Kode_barang = pb.kode_barang
+        
                 WHERE sb.no_pb = :no_pb
 
                 ORDER BY
@@ -135,6 +138,7 @@ if (isset($_GET['action'])) {
                 SELECT
                     pb.no_pb,
                     pb.tgl_trans,
+                    pb.kode_barang,
                     pb.jumlah_pb,
 
                     COALESCE(sb.total_keluar, 0) AS jumlah_keluar,
@@ -144,7 +148,7 @@ if (isset($_GET['action'])) {
                         0
                     ) AS sisa,
 
-                    COALESCE(mb_pb.nama_barang, '-') AS nama_barang,
+                    COALESCE(i_pb.nama_barang, '-') AS nama_barang,
 
                     CASE
                         WHEN COALESCE(sb.total_keluar, 0) = 0
@@ -156,26 +160,17 @@ if (isset($_GET['action'])) {
                         ELSE 'Sudah Seluruhnya'
                     END AS status_pb
 
-                FROM permintaan_bahan pb
+                FROM pb pb
 
-                LEFT JOIN master_barang mb_pb
-                    ON mb_pb.id_barang = pb.id_barang
+                LEFT JOIN items i_pb
+                    ON i_pb.Kode_barang = pb.kode_barang
 
                 LEFT JOIN (
                     SELECT
                         sb.no_pb,
-                        SUM(COALESCE(sb.keluar, 0)) AS total_keluar,
+                        SUM(COALESCE(sb.keluar, 0)) AS total_keluar
 
-                        GROUP_CONCAT(
-                            DISTINCT mb.nama_barang
-                            ORDER BY mb.nama_barang
-                            SEPARATOR ', '
-                        ) AS nama_barang
-
-                    FROM serah_barang sb
-
-                    LEFT JOIN master_barang mb
-                        ON mb.id_barang = sb.id_barang
+                    FROM sb sb
 
                     GROUP BY sb.no_pb
 
@@ -204,14 +199,17 @@ if (isset($_GET['action'])) {
 
                         OR EXISTS (
                             SELECT 1
-                            FROM serah_barang sb_search
+                            FROM sb sb_search
+
                             WHERE
                                 sb_search.no_pb = pb.no_pb
                                 AND sb_search.no_sb LIKE :search_no_sb
                         )
                     )
 
-                ORDER BY pb.tgl_trans DESC, pb.no_pb DESC
+                ORDER BY
+                    pb.tgl_trans DESC,
+                    pb.no_pb DESC
             ";
 
             $stmt = $conn->prepare($sqlPB);
@@ -256,7 +254,7 @@ if (isset($_GET['action'])) {
 
         echo json_encode([
             'success' => false,
-            'message' => 'Gagal mengambil data Permintaan Bahan.'
+            'message' => 'Gagal mengaiil data Permintaan Bahan.'
         ]);
 
         exit;
@@ -478,7 +476,7 @@ let currentPBCategory = '';
 
 /*
 |--------------------------------------------------------------------------
-| MEMBUKA POPUP PB
+| MEiUKA POPUP PB
 |--------------------------------------------------------------------------
 */
 
@@ -505,7 +503,7 @@ async function openPBDetail(kategori) {
     document.getElementById('pbModalCategory').textContent = kategori;
 
     document.getElementById('pbModalInfo').textContent =
-        'Sedang mengambil data...';
+        'Sedang mengaiil data...';
 
     document.getElementById('pbSearchInput').value = '';
 
@@ -517,7 +515,7 @@ async function openPBDetail(kategori) {
 
 /*
 |--------------------------------------------------------------------------
-| MENGAMBIL DATA PB
+| MENGAiIL DATA PB
 |--------------------------------------------------------------------------
 */
 
@@ -568,7 +566,7 @@ async function loadPBData(search = '') {
         if (!response.ok || !result.success) {
 
             throw new Error(
-                result.message || 'Gagal mengambil data PB.'
+                result.message || 'Gagal mengaiil data PB.'
             );
 
         }
@@ -675,9 +673,7 @@ function renderPBTable(data) {
             : '-';
 
         const jumlahPB = Number(row.jumlah_pb) || 0;
-
         const jumlahKeluar = Number(row.jumlah_keluar) || 0;
-
         const sisa = Number(row.sisa) || 0;
 
         html += `
@@ -795,7 +791,7 @@ async function loadSBDetail(noPB) {
         if (!response.ok || !result.success) {
 
             throw new Error(
-                result.message || 'Gagal mengambil detail SB.'
+                result.message || 'Gagal mengaiil detail SB.'
             );
 
         }
@@ -866,7 +862,7 @@ async function loadSBDetail(noPB) {
 function renderSBTable(data) {
 
     const container = document.getElementById('pbSBDetailContainer');
-
+    
     let totalKeluar = 0;
 
     let html = `
@@ -923,7 +919,7 @@ function renderSBTable(data) {
 
                 <td>${escapePBHTML(row.nama_barang || '-')}</td>
 
-                <td>${escapePBHTML(row.id_barang || '-')}</td>
+                <td>${escapePBHTML(row.kode_barang || '-')}</td>
 
                 <td class="pb-quantity-out">
                     ${keluar.toLocaleString('id-ID')}
@@ -1074,7 +1070,7 @@ function closePBModal() {
 }
 
 
-// Tutup popup menggunakan tombol ESC
+// Tutup popup menggunakan toiol ESC
 document.addEventListener('keydown', function(event) {
 
     if (event.key === 'Escape') {
@@ -1311,12 +1307,12 @@ document.addEventListener('keydown', function(event) {
 }
 
 .pb-sb-detail-container {
-    flex: 1 1 auto;
-
+    width: 100%;
+    max-height: 32vh;
     min-height: 0;
-    max-height: 220px;
 
-    overflow: auto;
+    overflow-x: auto;
+    overflow-y: auto;
 }
 
 .pb-detail-table {
@@ -1409,9 +1405,9 @@ document.addEventListener('keydown', function(event) {
 /* DETAIL SB */
 
 .pb-sb-detail-section {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
 
-    max-height: 30vh;
+    max-height: 40vh;
     min-height: 0;
 
     margin: 0 26px 12px;
@@ -1475,11 +1471,6 @@ document.addEventListener('keydown', function(event) {
 .pb-sb-table th {
     background: #f7fcf8;
 }
-
-.pb-sb-detail-container {
-    max-height: 260px;
-}
-
 
 /* LOADING DAN EMPTY */
 

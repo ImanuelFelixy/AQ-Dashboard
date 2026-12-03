@@ -6,7 +6,7 @@
 */
 
 $host     = 'localhost';
-$dbname   = 'db_pembelian';
+$dbname   = 'dbdb_aq';
 $username = 'root';
 $password = '';
 
