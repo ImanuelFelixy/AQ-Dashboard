@@ -21,7 +21,7 @@ $stmtSO = $conn->prepare("
     SELECT
         COUNT(*) AS total_so,
         COALESCE(SUM(total_rp), 0) AS nominal_so
-    FROM report_so
+    FROM sales_order
     WHERE inquiry_date BETWEEN :start_date AND :end_date
 ");
 
@@ -41,7 +41,7 @@ $salesOrderNominal = (float) $dataSO['nominal_so'];
 
 $stmtWO = $conn->prepare("
     SELECT COUNT(DISTINCT no_wo) AS total_wo
-    FROM report_alur_wo
+    FROM work_order
     WHERE tgl_trans_wo BETWEEN :start_date AND :end_date
 ");
 
@@ -81,9 +81,9 @@ $stmtLogistik = $conn->prepare("
             THEN d.no_do
         END) AS barang_diterima
 
-    FROM report_status_do d
-    INNER JOIN report_so s
-        ON d.no_so = s.no_trans
+    FROM status_do d
+    INNER JOIN sales_order s
+        ON d.no_so = s.no_so
 
     WHERE s.inquiry_date BETWEEN :start_date AND :end_date
 ");
@@ -133,7 +133,7 @@ $stmtInvoice = $conn->prepare("
     SELECT
         DAY(tgl_final) AS hari,
         SUM(total_sudah_invoice) AS total_invoice
-    FROM report_invoice_per_so
+    FROM invoice_per_so
     WHERE tgl_final BETWEEN :start_date AND :end_date
     GROUP BY DAY(tgl_final)
     ORDER BY DAY(tgl_final)
@@ -1149,77 +1149,6 @@ foreach ($invoiceRows as $row) {
     padding: 30px !important;
 }
 </style>
-<!-- TOMBOL RIWAYAT AKTIVITAS -->
-<?php
-$stmtActivity = $conn->query("
-    SELECT nama_user, aktivitas, modul, keterangan, created_at
-    FROM user_activity_log
-    ORDER BY created_at DESC
-    LIMIT 5
-");
-$recentActivities = $stmtActivity->fetchAll();
-?>
-
-<div class="activity-toggle-container">
-    <button type="button"
-            class="activity-toggle-btn"
-            id="activityToggleBtn"
-            onclick="toggleActivityHistory()">
-
-        <i class="bi bi-clock-history"></i>
-        Riwayat Aktivitas
-        <i class="bi bi-chevron-down activity-chevron"></i>
-    </button>
-</div>
-
-<div id="activityHistoryPanel" class="activity-history-panel" hidden>
-
-    <div class="activity-history-header">
-        <div>
-            <h3>Riwayat Aktivitas</h3>
-            <p>Pantau aktivitas terbaru Dashboard Aquamate.</p>
-        </div>
-
-        <a href="../Riwayat-Aktivitas.php" class="activity-view-all">
-            Lihat Semua <i class="bi bi-arrow-right"></i>
-        </a>
-    </div>
-
-    <div class="activity-history-table-wrapper">
-        <table class="activity-history-table">
-            <thead>
-                <tr>
-                    <th>Waktu</th>
-                    <th>Nama User</th>
-                    <th>Aktivitas</th>
-                    <th>Modul</th>
-                    <th>Keterangan</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                <?php if (!empty($recentActivities)): ?>
-                    <?php foreach ($recentActivities as $activity): ?>
-                        <tr>
-                            <td><?= date('d/m/Y H:i', strtotime($activity['created_at'])) ?></td>
-                            <td><?= htmlspecialchars($activity['nama_user']) ?></td>
-                            <td><?= htmlspecialchars($activity['aktivitas']) ?></td>
-                            <td><?= htmlspecialchars($activity['modul']) ?></td>
-                            <td><?= htmlspecialchars($activity['keterangan'] ?? '-') ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                <?php else: ?>
-                    <tr>
-                        <td colspan="5" class="activity-empty">
-                            Belum ada aktivitas.
-                        </td>
-                    </tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
-
 </main>
 
 <!-- ======================================

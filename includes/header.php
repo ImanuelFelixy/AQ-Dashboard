@@ -66,12 +66,6 @@ $basePath = $basePath ?? (str_contains($_SERVER['PHP_SELF'], '/pages/') ? '../' 
         <span>Selamat datang</span>
         <strong>Administrator</strong>
     </div>
-
-    <a href="<?= $basePath ?>logout.php"
-       class="btn btn-sm btn-outline-danger ms-3"
-       onclick="return confirm('Apakah Anda yakin ingin logout?')">
-        <i class="bi bi-box-arrow-right"></i> Logout
-    </a>
 </div>
         </div>
     </div>

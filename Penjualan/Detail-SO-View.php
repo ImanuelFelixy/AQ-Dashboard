@@ -32,9 +32,17 @@ function tanggalTampil($tanggal)
 // DATA UTAMA SALES ORDER
 // ==========================================
 $stmtSO = $conn->prepare("
-    SELECT *
-    FROM report_so
-    WHERE TRIM(no_trans) = :no_so
+    SELECT
+        no_so,
+        Inquiry_Date AS inquiry_date,
+        Confirm_Date AS confirm_date,
+        Nama_Pelanggan AS nama_pelanggan,
+        Qty_order AS qty_order,
+        Total_rp AS total_rp,
+        Sales AS sales,
+        Status AS status
+    FROM sales_order
+    WHERE TRIM(no_so) = :no_so
     LIMIT 1
 ");
 
@@ -52,10 +60,28 @@ if (!$dataSO) {
 // DATA WORK ORDER
 // ==========================================
 $stmtWO = $conn->prepare("
-    SELECT *
-    FROM report_alur_wo
-    WHERE TRIM(no_so) = :no_so
-    ORDER BY no_wo ASC
+    SELECT
+        wo.no_wo,
+        wo.no_so,
+        wo.tgl_trans_wo,
+        wo.tgl_estimasi_selesai,
+        i.kode_barang AS barang,
+        wo.Bentuk AS bentuk,
+        wo.Height AS height,
+        wo.Width AS width,
+        wo.Qty AS qty,
+        wo.qty_do,
+        wo.Prioritas_Reguler AS prioritas_reguler,
+        wo.Status_Kirim AS status_kirim,
+        s.Alamat AS kota,
+        wo.qty_optimasi
+    FROM work_order wo
+    LEFT JOIN sales_order s
+        ON s.no_so = wo.no_so
+    LEFT JOIN items i
+        ON i.kode_barang = wo.kode_barang
+    WHERE TRIM(wo.no_so) = :no_so
+    ORDER BY wo.no_wo ASC;
 ");
 
 $stmtWO->execute([
@@ -68,17 +94,26 @@ $dataWO = $stmtWO->fetchAll();
 // DATA DELIVERY ORDER / LOGISTIK
 // ==========================================
 $stmtDO = $conn->prepare("
-    SELECT *
-    FROM report_status_do
-    WHERE TRIM(no_so) = :no_so
-    ORDER BY tgl_kirim DESC, no_do DESC
+    SELECT
+        sdo.no_so,
+        sdo.no_wo,
+        sdo.no_do,
+        sdo.tgl_kirim,
+        sdo.tgl_terima,
+        sdo.no_invoice,
+        s.Nama_Pelanggan AS nama_pelanggan
+    FROM status_do sdo
+    LEFT JOIN sales_order s
+        ON TRIM(s.no_so) = TRIM(sdo.no_so)
+    WHERE TRIM(sdo.no_so) = :no_so
+    ORDER BY sdo.tgl_kirim DESC, sdo.no_do DESC
 ");
 
 $stmtDO->execute([
     ':no_so' => $noSO
 ]);
 
-$dataDO = $stmtDO->fetchAll();
+$dataDO = $stmtDO->fetchAll(PDO::FETCH_ASSOC);
 
 // ==========================================
 // HITUNG PROGRES TRANSAKSI
@@ -90,7 +125,7 @@ $totalWO = count($dataWO);
 // Total Delivery Order unik
 $stmtTotalDO = $conn->prepare("
     SELECT COUNT(DISTINCT TRIM(no_do))
-    FROM report_status_do
+    FROM status_do
     WHERE TRIM(no_so) = :no_so
     AND no_do IS NOT NULL
     AND TRIM(no_do) <> ''
@@ -109,7 +144,7 @@ $stmtQtyDO = $conn->prepare("
         SELECT
             no_wo,
             MAX(qty_do) AS qty_do
-        FROM report_alur_wo
+        FROM work_order
         WHERE TRIM(no_so) = :no_so
         GROUP BY no_wo
     ) AS hasil
@@ -350,7 +385,7 @@ require_once __DIR__ . '/../includes/header.php';
 
             <div>
                 <h3>
-                    <?= htmlspecialchars($dataSO['no_trans']) ?>
+                    <?= htmlspecialchars($dataSO['no_so']) ?>
                 </h3>
 
                 <p>
@@ -430,7 +465,7 @@ require_once __DIR__ . '/../includes/header.php';
                 <tbody>
                     <tr>
                         <td>
-                            <?= htmlspecialchars($dataSO['no_trans']) ?>
+                            <?= htmlspecialchars($dataSO['no_so']) ?>
                         </td>
 
                         <td>
@@ -486,7 +521,6 @@ require_once __DIR__ . '/../includes/header.php';
                         <th>Tanggal WO</th>
                         <th>Estimasi Selesai</th>
                         <th>Barang</th>
-                        <th>Tebal</th>
                         <th>Qty</th>
                         <th>Qty DO</th>
                         <th>Status Kirim</th>
@@ -519,10 +553,6 @@ require_once __DIR__ . '/../includes/header.php';
 
                                 <td>
                                     <?= htmlspecialchars($wo['barang'] ?? '-') ?>
-                                </td>
-
-                                <td>
-                                    <?= htmlspecialchars($wo['tebal'] ?? '-') ?>
                                 </td>
 
                                 <td>
@@ -578,7 +608,7 @@ require_once __DIR__ . '/../includes/header.php';
 
             <table class="so-table">
 
-                <thead>
+                <thead> 
                     <tr>
                         <th>No.</th>
                         <th>No. Sales Order</th>

@@ -39,7 +39,7 @@ $sql = "
         GROUP_CONCAT(DISTINCT d.no_so SEPARATOR ', ') AS no_so,
         GROUP_CONCAT(DISTINCT d.no_wo SEPARATOR ', ') AS no_wo,
         d.no_do,
-        MAX(d.nama_pelanggan) AS nama_pelanggan,
+        MAX(s.nama_pelanggan) AS nama_pelanggan,
         MAX(d.tgl_kirim) AS tgl_kirim,
         MAX(d.tgl_terima) AS tgl_terima,
         MAX(d.no_invoice) AS no_invoice,
@@ -66,9 +66,9 @@ $sql = "
             ELSE 'Barang Diterima'
         END AS status_logistik
 
-    FROM report_status_do d
-    INNER JOIN report_so s
-        ON TRIM(d.no_so) = TRIM(s.no_trans)
+    FROM status_do d
+    INNER JOIN sales_order s
+        ON TRIM(d.no_so) = TRIM(s.no_so)
 
     WHERE s.inquiry_date BETWEEN :start_date AND :end_date
 ";
@@ -85,7 +85,7 @@ if ($keyword !== '') {
             d.no_so LIKE :keyword_so
             OR d.no_wo LIKE :keyword_wo
             OR d.no_do LIKE :keyword_do
-            OR d.nama_pelanggan LIKE :keyword_pelanggan
+            OR s.nama_pelanggan LIKE :keyword_pelanggan
             OR d.no_invoice LIKE :keyword_invoice
         )
     ";

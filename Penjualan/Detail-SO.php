@@ -24,8 +24,17 @@ $keyword = trim($_GET['keyword'] ?? '');
 // ==========================================
 
 $sql = "
-    SELECT *
-    FROM report_so
+    SELECT 
+        no_so,
+        Inquiry_Date AS inquiry_date,
+        Confirm_Date AS confirm_date,
+        Nama_Pelanggan AS nama_pelanggan,
+        Qty_order AS qty_order,
+        Total_rp AS total_rp,
+        Sales AS sales,
+        Alamat AS alamat,
+        Status AS status
+    FROM sales_order
     WHERE inquiry_date BETWEEN :start_date AND :end_date
 ";
 
@@ -37,7 +46,7 @@ $params = [
 if ($keyword !== '') {
     $sql .= "
         AND (
-            no_trans LIKE :keyword1
+            no_so LIKE :keyword1
             OR nama_pelanggan LIKE :keyword2
             OR sales LIKE :keyword3
         )
@@ -56,7 +65,7 @@ if ($keyword !== '') {
 
 $countSql = "
     SELECT COUNT(*)
-    FROM report_so
+    FROM sales_order
     WHERE inquiry_date BETWEEN :start_date AND :end_date
 ";
 
@@ -68,7 +77,7 @@ $countParams = [
 if ($keyword !== '') {
     $countSql .= "
         AND (
-            no_trans LIKE :keyword1
+            no_so LIKE :keyword1
             OR nama_pelanggan LIKE :keyword2
             OR sales LIKE :keyword3
         )
@@ -113,7 +122,7 @@ $offset = ($currentPage - 1) * $perPage;
 // ==========================================
 
 $sql .= "
-    ORDER BY inquiry_date DESC, no_trans DESC
+    ORDER BY inquiry_date DESC, no_so DESC
     LIMIT :limit OFFSET :offset
 ";
 
@@ -1058,13 +1067,13 @@ require_once __DIR__ . '/../includes/header.php';
                             <tr>
                                 <td><?= $offset + $index + 1 ?></td>
 <td>
-    <a href="Detail-SO-View.php?no_so=<?= urlencode($row['no_trans']) ?>&tanggal_awal=<?= urlencode($startDate) ?>&tanggal_akhir=<?= urlencode($endDate) ?>"
+    <a href="Detail-SO-View.php?no_so=<?= urlencode($row['no_so']) ?>&tanggal_awal=<?= urlencode($startDate) ?>&tanggal_akhir=<?= urlencode($endDate) ?>"
        class="btn-detail-so">
         <i class="bi bi-eye"></i> Detail
     </a>
 </td>
                                 <td>
-                                    <?= htmlspecialchars($row['no_trans']) ?>
+                                    <?= htmlspecialchars($row['no_so']) ?>
                                 </td>
 
                                 <td>
