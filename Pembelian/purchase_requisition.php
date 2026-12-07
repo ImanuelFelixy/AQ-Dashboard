@@ -8,16 +8,17 @@ function getPurchaseRequestList(?mysqli $db, string $start, string $end): array
 {
     $rows = pembelian_query(
         $db,
-        "SELECT no_pr,
-                divisi,
-                DATE_FORMAT(tgl_permintaan, '%d/%m/%Y') AS tgl_permintaan,
-                DATE_FORMAT(deadline, '%d/%m/%Y')       AS tgl_deadline,
-                nama_barang,
-                qty,
-                status
-         FROM purchase_requests
-         WHERE tgl_permintaan BETWEEN ? AND ?
-         ORDER BY purchase_requests.tgl_permintaan, no_pr, pr_id",
+        "SELECT r.no_pr,
+                r.divisi,
+                DATE_FORMAT(r.tgl_permintaan, '%d/%m/%Y') AS tgl_permintaan,
+                DATE_FORMAT(r.deadline, '%d/%m/%Y')       AS tgl_deadline,
+                COALESCE(i.nama_barang, r.kode_barang)    AS nama_barang,
+                r.qty,
+                r.status
+         FROM purchase_request r
+         LEFT JOIN items i ON i.kode_barang = r.kode_barang
+         WHERE r.tgl_permintaan BETWEEN ? AND ?
+         ORDER BY r.tgl_permintaan, r.no_pr, r.kode_barang",
         'ss',
         [$start, $end]
     );
@@ -104,6 +105,11 @@ function renderPurchaseRequestModal(array $purchaseRequestList): void
                             oninput="filterPrList()"
                         >
                     </div>
+
+                    <button type="button" class="po-btn-export" onclick="exportPrList()">
+                        <i class="bi bi-box-arrow-up"></i>
+                        Export
+                    </button>
 
                     <button type="button" class="po-btn-close-x" onclick="closePurchaseRequestModal()" title="Tutup Modal">
                         <i class="bi bi-x-lg"></i>
@@ -349,6 +355,51 @@ function renderPrDetail(pr) {
         `;
         body.appendChild(tr);
     });
+}
+
+function exportPrList() {
+    if (filteredPrIndices.length === 0) {
+        alert('Tidak ada data untuk diexport!');
+        return;
+    }
+
+    let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+
+    csvContent += "No;No. PR;Divisi;Tanggal Permintaan;Deadline;Nama Barang;Qty;Status\r\n";
+
+    let rowNum = 0;
+    filteredPrIndices.forEach(dataIndex => {
+        const pr = prData[dataIndex];
+        const noPr = `"${String(pr.no_pr).replace(/"/g, '""')}"`;
+        const divisi = `"${String(pr.divisi).replace(/"/g, '""')}"`;
+
+        (pr.items || []).forEach(it => {
+            rowNum++;
+            const namaBarang = `"${String(it.nama_barang).replace(/"/g, '""')}"`;
+            const status = `"${String(it.status).replace(/"/g, '""')}"`;
+
+            const row = [
+                rowNum,
+                noPr,
+                divisi,
+                pr.tgl_permintaan,
+                pr.tgl_deadline,
+                namaBarang,
+                it.qty,
+                status
+            ].join(";");
+
+            csvContent += row + "\r\n";
+        });
+    });
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "Laporan_Purchase_Request.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
 }
 
 function clearPrDetail() {

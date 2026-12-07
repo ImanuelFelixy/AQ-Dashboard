@@ -24,22 +24,20 @@ function getPurchasePeriodData(?mysqli $db, string $start, string $end): array
         $db,
         "SELECT x.*
          FROM (
-            SELECT m.no_trans,
-                   m.nama_barang,
+            SELECT m.no_pembelian AS no_trans,
+                   COALESCE(i.nama_barang, m.kode_barang) AS nama_barang,
                    m.qty,
                    m.total_harga_rp,
                    {$tglExpr} AS tgl,
-                   (SELECT MIN(i.kode_barang)
-                      FROM items i
-                     WHERE i.nama_barang = m.nama_barang) AS kode_barang,
+                   m.kode_barang AS kode_barang,
                    (m.qty + (SELECT COALESCE(SUM(k.sisa), 0)
                       FROM kartu_stok k
-                     WHERE k.kode_barang = (SELECT MIN(i2.kode_barang)
-                                             FROM items i2
-                                            WHERE i2.nama_barang = m.nama_barang))) AS jumlah_stok
+                     WHERE k.kode_barang = m.kode_barang)) AS jumlah_stok
             FROM mutasi_pembelian m
             LEFT JOIN payable_aging p
-                ON REPLACE(m.no_trans, '/', '-') = p.no_pembelian
+                ON REPLACE(m.no_pembelian, '/', '-') = REPLACE(p.no_pembelian, '/', '-')
+            LEFT JOIN items i
+                ON i.kode_barang = m.kode_barang
          ) x
          WHERE x.tgl BETWEEN ? AND ?
          ORDER BY x.tgl, x.no_trans, x.nama_barang",

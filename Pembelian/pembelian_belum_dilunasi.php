@@ -18,18 +18,19 @@ function getUnpaidList(?mysqli $db, string $start, string $end): array
     $rows = pembelian_query(
         $db,
         "SELECT p.payable_id,
-                p.supplier,
+                COALESCE(m.nama_supplier, '-')                AS supplier,
                 p.no_pembelian,
                 COALESCE(p.no_pelunasan, '')                  AS no_pelunasan,
                 DATE_FORMAT(p.tgl_pembelian, '%d/%m/%Y')       AS tgl_pembelian,
                 DATE_FORMAT(p.tgl_tempo_pembelian, '%d/%m/%Y') AS tgl_tempo,
-                p.total_rp,
                 p.kurang_bayar_rp,
-                m.nama_barang,
+                COALESCE(i.nama_barang, m.kode_barang)         AS nama_barang,
                 m.total_harga_rp
          FROM payable_aging p
          LEFT JOIN mutasi_pembelian m
-                ON REPLACE(m.no_trans, '/', '-') = p.no_pembelian
+                ON REPLACE(m.no_pembelian, '/', '-') = REPLACE(p.no_pembelian, '/', '-')
+         LEFT JOIN items i
+                ON i.kode_barang = m.kode_barang
          WHERE p.kurang_bayar_rp > 0
            AND p.tgl_pembelian BETWEEN ? AND ?
          ORDER BY p.tgl_pembelian, p.payable_id, m.id_pembelian",
@@ -47,13 +48,14 @@ function getUnpaidList(?mysqli $db, string $start, string $end): array
                 'no_pelunasan'  => $r['no_pelunasan'],
                 'tgl_pembelian' => $r['tgl_pembelian'],
                 'tgl_tempo'     => $r['tgl_tempo'],
-                'nominal'       => (float) $r['total_rp'],
+                'nominal'       => 0.0,
                 'kurang_bayar'  => (float) $r['kurang_bayar_rp'],
                 'items'         => [],
             ];
         }
 
         if ($r['nama_barang'] !== null) {
+            $list[$key]['nominal'] += (float) $r['total_harga_rp'];
             $list[$key]['items'][] = [
                 'no_nb'   => $r['no_pembelian'],
                 'barang'  => $r['nama_barang'],
@@ -485,7 +487,40 @@ function filterUnpaidList() {
 }
 
 function exportUnpaidList() {
-    alert('Mengekspor ' + filteredUnpaidIndices.length + ' data Pembelian Belum Dilunasi...');
+    if (filteredUnpaidIndices.length === 0) {
+        alert('Tidak ada data untuk diexport!');
+        return;
+    }
+
+    let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+
+    csvContent += "No;Supplier;No. NB;Tanggal Pembelian;Tanggal Tempo;Nominal (Rp);Kurang Bayar (Rp)\r\n";
+
+    filteredUnpaidIndices.forEach((dataIndex, loopIdx) => {
+        const item = unpaidData[dataIndex];
+        const supplier = `"${String(item.supplier).replace(/"/g, '""')}"`;
+        const noNb = `"${String(item.no_nb || '').replace(/"/g, '""')}"`;
+
+        const row = [
+            loopIdx + 1,
+            supplier,
+            noNb,
+            item.tgl_pembelian,
+            item.tgl_tempo,
+            item.nominal,
+            item.kurang_bayar
+        ].join(";");
+
+        csvContent += row + "\r\n";
+    });
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "Laporan_Pembelian_Belum_Dilunasi.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
 }
 </script>
     <?php
