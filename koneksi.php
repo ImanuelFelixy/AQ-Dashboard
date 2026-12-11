@@ -6,7 +6,8 @@
 */
 
 $host     = 'localhost';
-$dbname   = 'aq_dashboard';
+$dbname   = 'data_penjualan';
+$dbname   = 'data_penjualan';
 $username = 'root';
 $password = '';
 
