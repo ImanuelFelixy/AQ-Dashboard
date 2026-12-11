@@ -24,6 +24,7 @@ $keyword = trim($_GET['keyword'] ?? '');
 // ==========================================
 
 $sql = "
+<<<<<<< Updated upstream
     SELECT 
         no_so,
         Inquiry_Date AS inquiry_date,
@@ -36,6 +37,11 @@ $sql = "
         Status AS status
     FROM sales_order
     WHERE inquiry_date BETWEEN :start_date AND :end_date
+=======
+    SELECT *
+    FROM report_so
+    WHERE confirm_date BETWEEN :start_date AND :end_date
+>>>>>>> Stashed changes
 ";
 
 $params = [
@@ -63,10 +69,15 @@ if ($keyword !== '') {
 // 4. HITUNG TOTAL DATA
 // ==========================================
 
+$sql = "
+    SELECT *
+    FROM report_so
+    WHERE confirm_date BETWEEN :start_date AND :end_date
+";
 $countSql = "
     SELECT COUNT(*)
-    FROM sales_order
-    WHERE inquiry_date BETWEEN :start_date AND :end_date
+    FROM report_so
+    WHERE confirm_date BETWEEN :start_date AND :end_date
 ";
 
 $countParams = [
@@ -987,6 +998,7 @@ require_once __DIR__ . '/../includes/header.php';
         width: 100%;
     }
 }
+
 </style>
 
 <div class="detail-container">
