@@ -21,7 +21,7 @@ $stmtSO = $conn->prepare("
     SELECT
         COUNT(*) AS total_so,
         COALESCE(SUM(total_rp), 0) AS nominal_so
-    FROM report_so
+    FROM sales_order
     WHERE inquiry_date BETWEEN :start_date AND :end_date
 ");
 
@@ -41,7 +41,7 @@ $salesOrderNominal = (float) $dataSO['nominal_so'];
 
 $stmtWO = $conn->prepare("
     SELECT COUNT(DISTINCT no_wo) AS total_wo
-    FROM report_alur_wo
+    FROM work_order
     WHERE tgl_trans_wo BETWEEN :start_date AND :end_date
 ");
 
@@ -81,9 +81,9 @@ $stmtLogistik = $conn->prepare("
             THEN d.no_do
         END) AS barang_diterima
 
-    FROM report_status_do d
-    INNER JOIN report_so s
-        ON d.no_so = s.no_trans
+    FROM status_do d
+    INNER JOIN sales_order s
+        ON d.no_so = s.no_so
 
     WHERE s.inquiry_date BETWEEN :start_date AND :end_date
 ");
@@ -133,7 +133,7 @@ $stmtInvoice = $conn->prepare("
     SELECT
         DAY(tgl_final) AS hari,
         SUM(total_sudah_invoice) AS total_invoice
-    FROM report_invoice_per_so
+    FROM invoice_per_so
     WHERE tgl_final BETWEEN :start_date AND :end_date
     GROUP BY DAY(tgl_final)
     ORDER BY DAY(tgl_final)
@@ -1028,6 +1028,126 @@ foreach ($invoiceRows as $row) {
                </div>
     </section>
 
+
+.activity-toggle-container {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    grid-column: 1 / -1;
+    margin: 22px 0 16px;
+}
+
+.activity-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 20px;
+    border: 1px solid #dbe8f8;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #145da8;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 3px 12px rgba(20, 70, 130, .07);
+    transition: .2s ease;
+}
+
+.activity-toggle-btn:hover,
+.activity-toggle-btn.active {
+    background: #0866c6;
+    color: #ffffff;
+    border-color: #0866c6;
+}
+
+.activity-chevron {
+    transition: transform .2s ease;
+}
+
+.activity-toggle-btn.active .activity-chevron {
+    transform: rotate(180deg);
+}
+
+/* PANEL HARUS DI BAWAH TOMBOL */
+
+.activity-history-panel {
+    display: block;
+    width: 100%;
+    grid-column: 1 / -1;
+    padding: 25px;
+    margin-bottom: 25px;
+    background: #ffffff;
+    border: 1px solid #e2ebf7;
+    border-radius: 16px;
+    box-shadow: 0 5px 20px rgba(30, 64, 110, .06);
+    box-sizing: border-box;
+}
+
+.activity-history-panel[hidden] {
+    display: none !important;
+}
+
+.activity-history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.activity-history-header h3 {
+    margin: 0 0 6px;
+    color: #173b68;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.activity-history-header p {
+    margin: 0;
+    color: #8796aa;
+    font-size: 13px;
+}
+
+.activity-view-all {
+    padding: 10px 15px;
+    background: #edf5ff;
+    color: #0866c6;
+    border-radius: 9px;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.activity-history-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.activity-history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.activity-history-table th {
+    padding: 14px;
+    background: #edf4fd;
+    color: #31577f;
+    text-align: left;
+}
+
+.activity-history-table td {
+    padding: 14px;
+    border-bottom: 1px solid #edf1f7;
+    color: #64748b;
+}
+
+.activity-empty {
+    text-align: center;
+    padding: 30px !important;
+}
+</style>
+>>>>>>> 8566d1955a6e6f8d7bcfc0b27afb38c5b74b2873
 </main>
 
 <!-- ======================================

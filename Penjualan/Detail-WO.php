@@ -23,8 +23,28 @@ $keyword = trim($_GET['keyword'] ?? '');
 // ==========================================
 
 $sql = "
-    SELECT *
-    FROM report_alur_wo
+    SELECT
+        wo.no_wo,
+        wo.no_so,
+        wo.tgl_trans_wo,
+        wo.tgl_estimasi_selesai,
+        wo.kode_barang,
+        i.nama_barang AS barang,
+        wo.Bentuk AS bentuk,
+        wo.Height AS height,
+        wo.Width AS width,
+        wo.Qty AS qty,
+        wo.qty_do,
+        wo.Prioritas_Reguler AS prioritas_reguler,
+        wo.Status_Kirim AS status_kirim,
+        s.Alamat AS kota,
+        s.nama_pelanggan AS pelanggan,
+        wo.qty_optimasi
+    FROM work_order wo
+    LEFT JOIN sales_order s
+        ON s.no_so = wo.no_so
+    LEFT JOIN items i
+        ON i.kode_barang = wo.kode_barang
     WHERE tgl_trans_wo BETWEEN :start_date AND :end_date
 ";
 
@@ -52,7 +72,7 @@ if ($keyword !== '') {
 
 $countSql = "
     SELECT COUNT(*)
-    FROM report_alur_wo
+    FROM work_order
     WHERE tgl_trans_wo BETWEEN :start_date AND :end_date
 ";
 
@@ -547,7 +567,6 @@ require_once __DIR__ . '/../includes/header.php';
                         <th>Tanggal WO</th>
                         <th>Estimasi Selesai</th>
                         <th>Barang</th>
-                        <th>Tebal</th>
                         <th>Qty</th>
                         <th>Qty DO</th>
                         <th>Prioritas</th>
@@ -587,10 +606,6 @@ require_once __DIR__ . '/../includes/header.php';
 
                                 <td>
                                     <?= htmlspecialchars($row['barang']) ?>
-                                </td>
-
-                                <td>
-                                    <?= htmlspecialchars($row['tebal']) ?>
                                 </td>
 
                                 <td>

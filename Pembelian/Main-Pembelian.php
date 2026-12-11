@@ -4,34 +4,20 @@ $activePage = 'pembelian';
 $basePath = '../';
 
 require_once __DIR__ . '/../includes/header.php';
+require_once __DIR__ . '/../koneksi.php';
 
-// ==========================================
-// KONEKSI DATABASE (aq_pembelian)
-// Sesuaikan kredensial di bawah dengan server Anda
-// (nilai default = XAMPP: root tanpa password).
-// ==========================================
-if (!defined('PEMBELIAN_DB_HOST')) define('PEMBELIAN_DB_HOST', '127.0.0.1');
-if (!defined('PEMBELIAN_DB_USER')) define('PEMBELIAN_DB_USER', 'root');
-if (!defined('PEMBELIAN_DB_PASS')) define('PEMBELIAN_DB_PASS', '');
-if (!defined('PEMBELIAN_DB_NAME')) define('PEMBELIAN_DB_NAME', 'aq_pembelian');
-if (!defined('PEMBELIAN_DB_PORT')) define('PEMBELIAN_DB_PORT', 3306);
-
-$dbPembelian = null;
-$dbPembelianError = null;
-try {
-    $dbPembelian = new mysqli(
-        PEMBELIAN_DB_HOST,
-        PEMBELIAN_DB_USER,
-        PEMBELIAN_DB_PASS,
-        PEMBELIAN_DB_NAME,
-        (int) PEMBELIAN_DB_PORT
-    );
-    $dbPembelian->set_charset('utf8mb4');
-} catch (Throwable $e) {
-    $dbPembelian = null;
-    $dbPembelianError = 'Koneksi database pembelian gagal. Periksa pengaturan di main_pembelian.php.';
-    error_log('[pembelian] ' . $e->getMessage());
+// koneksi.php hanya menyediakan PDO ($conn); modul pembelian memakai mysqli ($dbPembelian).
+// Dibuat dari kredensial yang sama ($host, $dbname, $username, $password) di koneksi.php.
+if (!isset($dbPembelian) || !($dbPembelian instanceof mysqli)) {
+    try {
+        $dbPembelian = new mysqli($host, $username, $password, $dbname);
+        $dbPembelian->set_charset('utf8mb4');
+    } catch (Throwable $e) {
+        error_log('[pembelian] koneksi mysqli gagal: ' . $e->getMessage());
+        $dbPembelian = null;
+    }
 }
+
 
 // ==========================================
 // HELPER BERSAMA (dipakai semua modul)
@@ -100,14 +86,14 @@ function pembelian_valid_date($value, string $default): string
  */
 function pembelian_tgl_nb_sql(): string
 {
-    return "COALESCE(p.tgl_pembelian, STR_TO_DATE(CONCAT('20', SUBSTRING(m.no_trans, 7, 2), SUBSTRING(m.no_trans, 9, 2), '01'), '%Y%m%d'))";
+    return "COALESCE(p.tgl_pembelian, STR_TO_DATE(CONCAT('20', SUBSTRING(m.no_pembelian, 7, 2), SUBSTRING(m.no_pembelian, 9, 2), '01'), '%Y%m%d'))";
 }
 
 // ==========================================
 // MODUL DASHBOARD
 // ==========================================
 require_once __DIR__ . '/purchase_order.php';
-require_once __DIR__ . '/outsatnding_po.php';
+require_once __DIR__ . '/outstanding_po.php';
 require_once __DIR__ . '/pembelian_belum_dilunasi.php';
 require_once __DIR__ . '/pembelian_periode.php';
 require_once __DIR__ . '/pembelian_bahan_baku.php';
@@ -2717,11 +2703,6 @@ $purchaseRequestList = getPurchaseRequestList($dbPembelian, $startDate, $endDate
         </div>
     </section>
 
-    <?php if ($dbPembelianError): ?>
-    <div style="background:#fee2e2; border:1px solid #fecaca; color:#b91c1c; padding:12px 16px; border-radius:10px; font-size:12px; font-weight:700; margin-bottom:18px;">
-        <?= htmlspecialchars($dbPembelianError) ?>
-    </div>
-    <?php endif; ?>
 
     <!-- FILTER PERIODE -->
     <section class="production-filter">

@@ -6,8 +6,12 @@
 */
 
 $host     = 'localhost';
-$dbname   = 'data_penjualan';
-$dbname   = 'data_penjualan';
+<<<<<<< HEAD
+$dbname   = 'dbdb_aq';
+$dbname   = 'dbdb_aq';
+=======
+$dbname   = 'dbdb_aq';
+>>>>>>> 8566d1955a6e6f8d7bcfc0b27afb38c5b74b2873
 $username = 'root';
 $password = '';
 

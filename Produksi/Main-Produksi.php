@@ -416,7 +416,6 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate)) {
                 </div>
             <?php elseif ($kapasitasPerkiraan): ?>
                 <div style="margin-top:10px;font-size:12px;color:#8a6d00;">
-                    Kapasitas masih perkiraan (puncak harian historis), bukan kapasitas resmi.
                     Dihitung atas <?= (int)$hariKerja ?> hari kerja (Senin–Sabtu).
                 </div>
             <?php endif; ?>

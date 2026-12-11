@@ -15,17 +15,18 @@ function getPurchaseOrderList(?mysqli $db, string $start, string $end): array
 {
     $rows = pembelian_query(
         $db,
-        "SELECT no_trans,
-                DATE_FORMAT(tgl_trans, '%d/%m/%Y') AS tgl_trans,
-                nama_supplier,
-                nama_barang,
-                COALESCE(satuan, '')     AS satuan,
-                qty,
-                subtotal,
-                COALESCE(keterangan, '') AS keterangan
-         FROM purchasing_order
-         WHERE tgl_trans BETWEEN ? AND ?
-         ORDER BY purchasing_order.tgl_trans, no_trans, po_id",
+        "SELECT o.no_po AS no_trans,
+                DATE_FORMAT(o.tgl_trans, '%d/%m/%Y') AS tgl_trans,
+                o.nama_supplier,
+                COALESCE(i.nama_barang, o.kode_barang) AS nama_barang,
+                COALESCE(i.satuan, '')     AS satuan,
+                o.qty,
+                o.subtotal,
+                COALESCE(o.keterangan, '') AS keterangan
+         FROM purchase_order o
+         LEFT JOIN items i ON i.kode_barang = o.kode_barang
+         WHERE o.tgl_trans BETWEEN ? AND ?
+         ORDER BY o.tgl_trans, o.no_po, o.kode_barang",
         'ss',
         [$start, $end]
     );
@@ -503,7 +504,48 @@ function filterAllPoList() {
 }
 
 function exportAllPoList() {
-    alert(`Mengekspor ${allPoFilteredIndices.length} data Purchasing Order...`);
+    if (allPoFilteredIndices.length === 0) {
+        alert('Tidak ada data untuk diexport!');
+        return;
+    }
+
+    let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+
+    csvContent += "No;Tanggal Transaksi;No. PO;Supplier;Nama Barang;Satuan;Qty;Nominal (Rp)\r\n";
+
+    let rowNum = 0;
+    allPoFilteredIndices.forEach(dataIndex => {
+        const po = allPoData[dataIndex];
+        const noPo = `"${String(po.no_po).replace(/"/g, '""')}"`;
+        const supplier = `"${String(po.nama_supplier).replace(/"/g, '""')}"`;
+
+        (po.items || []).forEach(item => {
+            rowNum++;
+            const namaBarang = `"${String(item.nama_barang).replace(/"/g, '""')}"`;
+            const satuan = `"${String(item.satuan).replace(/"/g, '""')}"`;
+
+            const row = [
+                rowNum,
+                po.tgl_trans,
+                noPo,
+                supplier,
+                namaBarang,
+                satuan,
+                item.qty,
+                item.subtotal
+            ].join(";");
+
+            csvContent += row + "\r\n";
+        });
+    });
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "Laporan_Purchase_Order.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
 }
 </script>
     <?php

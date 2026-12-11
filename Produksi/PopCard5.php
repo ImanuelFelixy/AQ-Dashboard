@@ -118,7 +118,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'detail_reject') {
             SELECT
                 p.tgl_update                        AS tanggal,
                 p.no_wo,
-                w.pelanggan,
+                so.nama_pelanggan                        AS pelanggan,
                 w.bentuk,
                 w.height,
                 w.width,
@@ -126,11 +126,19 @@ if (isset($_GET['action']) && $_GET['action'] === 'detail_reject') {
                 p.qty_reject                        AS pcs_reject,
                 ROUND(COALESCE(p.m2_rjk, 0), 3)     AS m2_reject
             FROM produksi p
-            LEFT JOIN work_order w ON w.no_wo = p.no_wo
+            LEFT JOIN work_order w
+                ON w.no_wo = p.no_wo
+
+            LEFT JOIN sales_order so
+                ON so.no_so = w.no_so
+
             WHERE UPPER(TRIM(p.nama_mesin)) = :mesin
-              AND p.tgl_update BETWEEN :awal AND :akhir
-              AND p.qty_reject > 0
-            ORDER BY p.tgl_update DESC, p.id_produksi DESC
+            AND p.tgl_update BETWEEN :awal AND :akhir
+            AND p.qty_reject > 0
+
+            ORDER BY
+                p.tgl_update DESC,
+                p.id_produksi DESC;
         ");
 
         $stmt->execute($param);
@@ -154,8 +162,8 @@ if (isset($_GET['action']) && $_GET['action'] === 'detail_reject') {
 
         echo json_encode([
             'success' => false,
-            'message' => 'Gagal mengambil detail reject mesin.'
-        ]);
+            'message' => $e->getMessage()
+        ], JSON_UNESCAPED_UNICODE);
     }
 
     exit;

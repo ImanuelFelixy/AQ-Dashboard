@@ -54,6 +54,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'detail_wo') {
 
             FROM work_order wo
 
+            LEFT JOIN sales_order so
+                ON so.no_so = wo.no_so
+                
             LEFT JOIN (
                 SELECT
                     no_wo,

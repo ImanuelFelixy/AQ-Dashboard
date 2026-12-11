@@ -3,7 +3,7 @@
 |--------------------------------------------------------------------------
 | DATA DASHBOARD PRODUKSI
 |--------------------------------------------------------------------------
-| File ini khusus mengambil dan menyiapkan data dashboard.
+| File ini khusus mengaiil dan menyiapkan data dashboard.
 |--------------------------------------------------------------------------
 */
 
@@ -182,15 +182,15 @@ $sqlPB = "
             ELSE 'Sudah Seluruhnya'
         END AS status_pb,
         GROUP_CONCAT(
-            DISTINCT mb.nama_barang
-            ORDER BY mb.nama_barang
+            DISTINCT i.nama_barang
+            ORDER BY i.nama_barang
             SEPARATOR ', '
         ) AS nama_barang
-    FROM permintaan_bahan pb
-    LEFT JOIN serah_barang sb
+    FROM pb pb
+    LEFT JOIN sb sb
         ON sb.no_pb = pb.no_pb
-    LEFT JOIN master_barang mb
-        ON mb.id_barang = sb.id_barang
+    LEFT JOIN items i
+        ON i.kode_barang = pb.kode_barang
     WHERE DATE(pb.tgl_trans) BETWEEN :tanggal_awal AND :tanggal_akhir
     GROUP BY
         pb.no_pb,
@@ -257,28 +257,28 @@ $pbData = [
    RASIO PENGGUNAAN BAHAN
 ========================================================= */
 
-// 1. Menghitung luas bahan berdasarkan id_barang
+// 1. Menghitung luas bahan berdasarkan kode_barang
 // Menggunakan tanggal transaksi bahan_potong.tgl_trans
 
 $sqlLuasBahan = "
     SELECT
         COALESCE(
             SUM(
-                COALESCE(bp.total_keluar, 0) * COALESCE(mb.m2, 0)
+                COALESCE(bp.total_keluar, 0) * COALESCE(i.m2, 0)
             ),
             0
         ) AS total_luas_bahan
     FROM (
         SELECT
-            id_barang,
+            kode_barang,
             SUM(COALESCE(keluar, 0)) AS total_keluar
-        FROM bahan_potong
+        FROM pp
         WHERE DATE(tgl_trans) BETWEEN :tanggal_awal AND :tanggal_akhir
-        GROUP BY id_barang
+        GROUP BY kode_barang
     ) bp
-    INNER JOIN master_barang mb
-        ON mb.id_barang = bp.id_barang
-    WHERE LOWER(mb.nama_barang) NOT LIKE '%kaca sisa%'
+    INNER JOIN items i
+        ON i.kode_barang = bp.kode_barang
+    WHERE LOWER(i.nama_barang) NOT LIKE '%kaca sisa%'
 ";
 
 $stmtLuasBahan = $conn->prepare($sqlLuasBahan);
@@ -338,7 +338,7 @@ $statusRasio = ($luasPotong > 0 && $rasio <= 1.20)
 |--------------------------------------------------------------------------
 | 7. GRAFIK REJECT & PENCAPAIAN PER MESIN
 |--------------------------------------------------------------------------
-| Sumber : tabel produksi (tgl_update = tanggal produksi sebenarnya)
+| Suier : tabel produksi (tgl_update = tanggal produksi sebenarnya)
 |          dan kapasitas-mesin.php (kapasitas diisi manual, DB tidak diubah)
 |
 | Reject %      = reject / (OK + reject) x 100
@@ -443,7 +443,7 @@ foreach ($mesinKode as $kode) {
     $kap = (float)($kapasitas[$kode]['kapasitas'] ?? 0);
     if ($kap > 0 && $hariKerja > 0) {
         $pencapaianSiap = true;
-        if (($kapasitas[$kode]['sumber'] ?? '') !== 'RESMI') {
+        if (($kapasitas[$kode]['suier'] ?? '') !== 'RESMI') {
             $kapasitasPerkiraan = true;
         }
         $m2 = (float)($produksiMesin[$kode]['total_m2'] ?? 0);

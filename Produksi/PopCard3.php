@@ -90,22 +90,22 @@ foreach ($periode as $tanggal) {
 
 $sqlPenggunaanBahan = "
     SELECT
-        bp.id_barang,
-        mb.nama_barang,
-        COALESCE(SUM(bp.keluar), 0) AS total_keluar,
-        COALESCE(mb.m2, 0) AS luas_per_barang,
-        COALESCE(SUM(bp.keluar * COALESCE(mb.m2, 0)), 0)
+        pp.kode_barang,
+        i.nama_barang,
+        COALESCE(SUM(pp.keluar), 0) AS total_keluar,
+        COALESCE(i.m2, 0) AS luas_per_barang,
+        COALESCE(SUM(pp.keluar * COALESCE(i.m2, 0)), 0)
             AS total_luas
-    FROM bahan_potong bp
-    INNER JOIN master_barang mb
-        ON mb.id_barang = bp.id_barang
-    WHERE DATE(bp.tgl_trans) BETWEEN :tanggal_awal AND :tanggal_akhir
-      AND bp.id_barang <> 'KACASISA'
-      AND LOWER(mb.nama_barang) NOT LIKE '%kaca sisa%'
+    FROM pp pp
+    INNER JOIN items i
+        ON i.kode_barang = pp.kode_barang
+    WHERE DATE(pp.tgl_trans) BETWEEN :tanggal_awal AND :tanggal_akhir
+      AND pp.kode_barang <> 'KACASISA'
+      AND LOWER(i.nama_barang) NOT LIKE '%kaca sisa%'
     GROUP BY
-        bp.id_barang,
-        mb.nama_barang,
-        mb.m2
+        pp.kode_barang,
+        i.nama_barang,
+        i.m2
     ORDER BY total_luas DESC
 ";
 
@@ -131,21 +131,21 @@ foreach ($dataPenggunaanBahan as $bahan) {
 
 $sqlDetailBahan = "
     SELECT
-        bp.id_barang,
-        DATE(bp.tgl_trans) AS tanggal,
-        COALESCE(SUM(bp.keluar), 0) AS total_keluar,
+        pp.kode_barang,
+        DATE(pp.tgl_trans) AS tanggal,
+        COALESCE(SUM(pp.keluar), 0) AS total_keluar,
         COALESCE(
-            SUM(bp.keluar * COALESCE(mb.m2, 0)),
+            SUM(pp.keluar * COALESCE(i.m2, 0)),
             0
         ) AS total_luas
-    FROM bahan_potong bp
-    INNER JOIN master_barang mb
-        ON mb.id_barang = bp.id_barang
-    WHERE DATE(bp.tgl_trans) BETWEEN :tanggal_awal AND :tanggal_akhir
-      AND bp.id_barang <> 'KACASISA'
-      AND LOWER(mb.nama_barang) NOT LIKE '%kaca sisa%'
-    GROUP BY bp.id_barang, DATE(bp.tgl_trans)
-    ORDER BY bp.id_barang, DATE(bp.tgl_trans)
+    FROM pp pp
+    INNER JOIN items i
+        ON i.kode_barang = pp.kode_barang
+    WHERE DATE(pp.tgl_trans) BETWEEN :tanggal_awal AND :tanggal_akhir
+      AND pp.kode_barang <> 'KACASISA'
+      AND LOWER(i.nama_barang) NOT LIKE '%kaca sisa%'
+    GROUP BY pp.kode_barang, DATE(pp.tgl_trans)
+    ORDER BY pp.kode_barang, DATE(pp.tgl_trans)
 ";
 
 $stmtDetailBahan = $conn->prepare($sqlDetailBahan);
@@ -339,7 +339,7 @@ $dataDetailBahan = $stmtDetailBahan->fetchAll(PDO::FETCH_ASSOC);
                                     <td><?= $i + 1 ?></td>
 
                                     <td>
-                                        <?= htmlspecialchars($bahan['id_barang']) ?>
+                                        <?= htmlspecialchars($bahan['kode_barang']) ?>
                                     </td>
 
                                     <td>
@@ -380,7 +380,7 @@ $dataDetailBahan = $stmtDetailBahan->fetchAll(PDO::FETCH_ASSOC);
                                             type="button"
                                             class="ratio-material-detail-btn"
                                             onclick='toggleMaterialDetail(<?= json_encode(
-                                                (string) $bahan['id_barang'],
+                                                (string) $bahan['kode_barang'],
                                                 JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP
                                             ) ?>)'>
                                             <i class="bi bi-eye"></i> Detail
@@ -388,7 +388,7 @@ $dataDetailBahan = $stmtDetailBahan->fetchAll(PDO::FETCH_ASSOC);
                                     </td>
                                 </tr>
 
-                                <tr id="materialDetailRow_<?= htmlspecialchars($bahan['id_barang'], ENT_QUOTES) ?>"
+                                <tr id="materialDetailRow_<?= htmlspecialchars($bahan['kode_barang'], ENT_QUOTES) ?>"
                                     class="ratio-material-detail-row"
                                     style="display: none;">
 
@@ -411,7 +411,7 @@ $dataDetailBahan = $stmtDetailBahan->fetchAll(PDO::FETCH_ASSOC);
                                                         </tr>
                                                     </thead>
 
-                                                    <tbody id="materialDetailBody_<?= htmlspecialchars($bahan['id_barang'], ENT_QUOTES) ?>">
+                                                    <tbody id="materialDetailBody_<?= htmlspecialchars($bahan['kode_barang'], ENT_QUOTES) ?>">
                                                         <tr>
                                                             <td colspan="4" class="ratio-empty">
                                                                 Memuat detail...
@@ -422,8 +422,8 @@ $dataDetailBahan = $stmtDetailBahan->fetchAll(PDO::FETCH_ASSOC);
                                                     <tfoot>
                                                         <tr>
                                                             <th colspan="2">TOTAL</th>
-                                                            <th id="materialTotalKeluar_<?= htmlspecialchars($bahan['id_barang'], ENT_QUOTES) ?>">0</th>
-                                                            <th id="materialTotalLuas_<?= htmlspecialchars($bahan['id_barang'], ENT_QUOTES) ?>">0,00 m²</th>
+                                                            <th id="materialTotalKeluar_<?= htmlspecialchars($bahan['kode_barang'], ENT_QUOTES) ?>">0</th>
+                                                            <th id="materialTotalLuas_<?= htmlspecialchars($bahan['kode_barang'], ENT_QUOTES) ?>">0,00 m²</th>
                                                         </tr>
                                                     </tfoot>
                                                 </table>
@@ -795,7 +795,7 @@ function toggleMaterialDetail(idBarang) {
     row.style.display = 'table-row';
 
     const data = ratioDetailBahan.filter(item =>
-        String(item.id_barang) === String(idBarang)
+        String(item.kode_barang) === String(idBarang)
     );
 
     const tbody = document.getElementById(

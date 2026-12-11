@@ -26,16 +26,18 @@ function getBahanBakuData(?mysqli $db, string $start, string $end): array
         $db,
         "SELECT x.*
          FROM (
-            SELECT m.no_trans,
-                   m.nama_barang,
-                   m.ketebalan,
+            SELECT m.no_pembelian AS no_trans,
+                   COALESCE(i.nama_barang, m.kode_barang) AS nama_barang,
+                   i.tebal AS ketebalan,
                    m.luas_m2,
                    m.berat,
                    m.total_harga_rp,
                    {$tglExpr} AS tgl
             FROM mutasi_pembelian m
             LEFT JOIN payable_aging p
-                   ON REPLACE(m.no_trans, '/', '-') = p.no_pembelian
+                   ON REPLACE(m.no_pembelian, '/', '-') = REPLACE(p.no_pembelian, '/', '-')
+            LEFT JOIN items i
+                   ON i.kode_barang = m.kode_barang
          ) x
          WHERE x.tgl BETWEEN ? AND ?
          ORDER BY x.ketebalan, x.tgl, x.no_trans, x.nama_barang",
@@ -455,8 +457,44 @@ function filterMonthlyList() {
 }
 
 function exportMonthlyList() {
-    const tebalLabel = activeTebalFilter ? ` Tebal ${activeTebalFilter}mm` : '';
-    alert(`Mengekspor ${filteredMonthlyIndices.length} data${tebalLabel}...`);
+    if (filteredMonthlyIndices.length === 0) {
+        alert('Tidak ada data untuk diexport!');
+        return;
+    }
+
+    let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+
+    csvContent += "No;No. NB;Nama Barang;Ketebalan (mm);Tonase (Kg);Luas (m2);Nominal (Rp)\r\n";
+
+    filteredMonthlyIndices.forEach((dataIndex, loopIdx) => {
+        const item = monthlyDetailData[dataIndex];
+        const noNb = `"${String(item.no_nb).replace(/"/g, '""')}"`;
+        const namaBarang = `"${String(item.nama_barang).replace(/"/g, '""')}"`;
+
+        const row = [
+            loopIdx + 1,
+            noNb,
+            namaBarang,
+            item.tebal,
+            item.tonase,
+            item.luas,
+            item.nominal
+        ].join(";");
+
+        csvContent += row + "\r\n";
+    });
+
+    const fileName = activeTebalFilter
+        ? `Laporan_Bahan_Baku_Kaca_Tebal_${activeTebalFilter}mm.csv`
+        : "Laporan_Bahan_Baku_Kaca.csv";
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", fileName);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
 }
 </script>
     <?php

@@ -15,26 +15,27 @@ function getOutstandingPoList(?mysqli $db, string $start, string $end): array
 {
     $rows = pembelian_query(
         $db,
-        "SELECT o.no_trans,
+        "SELECT o.no_po AS no_trans,
                 DATE_FORMAT(o.tgl_trans, '%d/%m/%Y') AS tgl_trans,
                 DATE_FORMAT(o.tgl_kirim, '%d/%m/%Y') AS tgl_kirim,
                 o.nama_supplier,
-                o.nama_barang,
-                COALESCE(o.satuan, '')     AS satuan,
+                COALESCE(i.nama_barang, o.kode_barang) AS nama_barang,
+                COALESCE(i.satuan, '')     AS satuan,
                 o.qty,
                 o.sisa_qty,
                 o.subtotal,
                 COALESCE(o.status, '') AS status,
                 COALESCE(o.keterangan, '') AS keterangan
-         FROM purchasing_order o
+         FROM purchase_order o
+         LEFT JOIN items i ON i.kode_barang = o.kode_barang
          WHERE o.tgl_trans BETWEEN ? AND ?
-           AND o.no_trans IN (
-                SELECT x.no_trans
-                FROM purchasing_order x
-                GROUP BY x.no_trans
+           AND o.no_po IN (
+                SELECT x.no_po
+                FROM purchase_order x
+                GROUP BY x.no_po
                 HAVING SUM(x.sisa_qty) > 0
            )
-         ORDER BY o.tgl_trans, o.no_trans, o.po_id",
+         ORDER BY o.tgl_trans, o.no_po, o.kode_barang",
         'ss',
         [$start, $end]
     );
