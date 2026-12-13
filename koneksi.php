@@ -1,28 +1,11 @@
 <?php
-/*
-|--------------------------------------------------------------------------
-| KONFIGURASI DATABASE AQUAMATE
-|--------------------------------------------------------------------------
-*/
 
 $host     = 'localhost';
-<<<<<<< HEAD
 $dbname   = 'dbdb_aq';
-$dbname   = 'dbdb_aq';
-=======
-$dbname   = 'dbdb_aq';
->>>>>>> 8566d1955a6e6f8d7bcfc0b27afb38c5b74b2873
 $username = 'root';
 $password = '';
 
-/*
-|--------------------------------------------------------------------------
-| KONEKSI DATABASE
-|--------------------------------------------------------------------------
-*/
-
 try {
-
     $conn = new PDO(
         "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
         $username,
@@ -35,10 +18,7 @@ try {
     );
 
 } catch (PDOException $e) {
-
-    error_log("Koneksi database gagal: " . $e->getMessage());
-
-    die("Tidak dapat terhubung ke database. Silakan periksa konfigurasi koneksi.");
-
+    die("Database Error: " . $e->getMessage());
 }
+
 ?>

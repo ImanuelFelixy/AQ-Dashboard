@@ -24,8 +24,7 @@ $keyword = trim($_GET['keyword'] ?? '');
 // ==========================================
 
 $sql = "
-<<<<<<< Updated upstream
-    SELECT 
+    SELECT
         no_so,
         Inquiry_Date AS inquiry_date,
         Confirm_Date AS confirm_date,
@@ -36,12 +35,7 @@ $sql = "
         Alamat AS alamat,
         Status AS status
     FROM sales_order
-    WHERE inquiry_date BETWEEN :start_date AND :end_date
-=======
-    SELECT *
-    FROM report_so
-    WHERE confirm_date BETWEEN :start_date AND :end_date
->>>>>>> Stashed changes
+    WHERE Inquiry_Date BETWEEN :start_date AND :end_date
 ";
 
 $params = [
@@ -71,12 +65,12 @@ if ($keyword !== '') {
 
 $sql = "
     SELECT *
-    FROM report_so
+    FROM sales_order
     WHERE confirm_date BETWEEN :start_date AND :end_date
 ";
 $countSql = "
     SELECT COUNT(*)
-    FROM report_so
+    FROM sales_order
     WHERE confirm_date BETWEEN :start_date AND :end_date
 ";
 
@@ -1089,31 +1083,31 @@ require_once __DIR__ . '/../includes/header.php';
                                 </td>
 
                                 <td>
-                                    <?= htmlspecialchars($row['inquiry_date']) ?>
+                                    <?= htmlspecialchars($row['Inquiry_Date']) ?>
                                 </td>
 
                                 <td>
-                                    <?= htmlspecialchars($row['confirm_date'] ?? '-') ?>
+                                    <?= htmlspecialchars($row['Confirm_Date'] ?? '-') ?>
                                 </td>
 
                                 <td>
-                                    <?= htmlspecialchars($row['nama_pelanggan']) ?>
+                                    <?= htmlspecialchars($row['Nama_Pelanggan']) ?>
                                 </td>
 
                                 <td>
-                                    <?= number_format((float)$row['qty_order'], 0, ',', '.') ?>
+                                    <?= number_format((float)$row['Qty_order'], 0, ',', '.') ?>
                                 </td>
 
                                 <td>
-                                    Rp <?= number_format((float)$row['total_rp'], 0, ',', '.') ?>
+                                    Rp <?= number_format((float)$row['Total_rp'], 0, ',', '.') ?>
                                 </td>
 
                                 <td>
-                                    <?= htmlspecialchars($row['sales']) ?>
+                                    <?= htmlspecialchars($row['Sales']) ?>
                                 </td>
 
                                 <td>
-                                    <?= htmlspecialchars($row['status']) ?>
+                                    <?= htmlspecialchars($row['Status']) ?>
                                 </td>
                             </tr>
 
