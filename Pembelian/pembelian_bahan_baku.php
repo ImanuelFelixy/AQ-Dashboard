@@ -1,7 +1,7 @@
 <?php
 /**
  * pembelian_bahan_baku.php
- * Modul "Pembelian Bahan Baku Kaca" (grafik batang Tonase & Luas per ketebalan
+ * Modul "Pembelian Bahan Baku Kaca" (grafik batang per BULAN
  * + modal detail tonase & luasan per Nota Beli).
  * Dipanggil dari main_pembelian.php.
  *
@@ -10,13 +10,17 @@
  */
 
 /**
- * Ambil data grafik batang (per ketebalan) + detail per NB pada rentang tanggal.
+ * Ambil data grafik batang (per bulan) + detail barang per NB.
+ * Grafik menampilkan SEMUA bulan yang ada datanya ($start / $end sengaja tidak dipakai,
+ * parameter dipertahankan agar pemanggil di main_pembelian.php tidak perlu diubah).
+ * Hanya bahan kaca: ketebalan > 0 dan punya luas.
  *
  *  - tonase pada grafik dalam satuan TON (berat Kg / 1000)
  *  - luas pada grafik dalam satuan m²
  *  - tonase pada tabel detail dalam Kg
+ *  - jumlah_nb = banyaknya Nota Beli unik per bulan
  *
- * @return array{labels: array, tonase: array, luas: array, detail: array}
+ * @return array{keys: array, labels: array, jumlah_nb: array, tonase: array, luas: array, detail: array}
  */
 function getBahanBakuData(?mysqli $db, string $start, string $end): array
 {
@@ -39,50 +43,81 @@ function getBahanBakuData(?mysqli $db, string $start, string $end): array
             LEFT JOIN items i
                    ON i.kode_barang = m.kode_barang
          ) x
-         WHERE x.tgl BETWEEN ? AND ?
-         ORDER BY x.ketebalan, x.tgl, x.no_trans, x.nama_barang",
-        'ss',
-        [$start, $end]
+         WHERE x.tgl > '1900-01-01'
+           AND x.ketebalan > 0
+           AND x.luas_m2 <> 0
+         ORDER BY x.tgl, x.no_trans, x.nama_barang"
     );
 
-    $perTebal = [];
+    $perBulan = [];
     $detail   = [];
 
     foreach ($rows as $r) {
-        $tebal = (string) ((int) $r['ketebalan']);
+        $bulan = substr((string) $r['tgl'], 0, 7);
         $berat = (float) $r['berat'];
         $luas  = (float) $r['luas_m2'];
+        // "NB/01" dan "NB-01" dianggap nota yang sama
+        $nbKey = str_replace('/', '-', (string) $r['no_trans']);
 
-        if (!isset($perTebal[$tebal])) {
-            $perTebal[$tebal] = ['berat' => 0.0, 'luas' => 0.0];
+        if (!isset($perBulan[$bulan])) {
+            $perBulan[$bulan] = ['berat' => 0.0, 'luas' => 0.0, 'nb' => []];
         }
-        $perTebal[$tebal]['berat'] += $berat;
-        $perTebal[$tebal]['luas']  += $luas;
+        $perBulan[$bulan]['berat'] += $berat;
+        $perBulan[$bulan]['luas']  += $luas;
+        $perBulan[$bulan]['nb'][$nbKey] = true;
 
         $detail[] = [
-            'tebal'       => $tebal,
-            'no_nb'       => $r['no_trans'],
-            'nama_barang' => $r['nama_barang'],
+            'bulan'       => $bulan,
+            'nb_key'      => $nbKey,
+            'tebal'       => (string) (float) $r['ketebalan'],
+            'no_nb'       => (string) $r['no_trans'],
+            'nama_barang' => (string) $r['nama_barang'],
             'tonase'      => $berat,
             'luas'        => $luas,
             'nominal'     => (float) $r['total_harga_rp'],
         ];
     }
 
-    $labels = [];
-    $tonase = [];
-    $luas   = [];
-    foreach ($perTebal as $tebal => $v) {
-        $labels[] = (string) $tebal;
-        $tonase[] = round($v['berat'] / 1000, 2);
-        $luas[]   = round($v['luas'], 2);
+    ksort($perBulan);
+
+    // Isi bulan kosong di antara bulan pertama dan terakhir
+    if ($perBulan) {
+        $d     = new DateTime(array_key_first($perBulan) . '-01');
+        $akhir = new DateTime(array_key_last($perBulan) . '-01');
+        for (; $d <= $akhir; $d->modify('+1 month')) {
+            $perBulan += [$d->format('Y-m') => ['berat' => 0.0, 'luas' => 0.0, 'nb' => []]];
+        }
+        ksort($perBulan);
+    }
+
+    $namaBulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    // Tahun hanya ditulis bila data melewati lebih dari satu tahun
+    $tahun = [];
+    foreach (array_keys($perBulan) as $k) {
+        $tahun[substr($k, 0, 4)] = true;
+    }
+
+    $keys = $labels = $jumlahNb = $tonase = $luas = [];
+    foreach ($perBulan as $bulan => $v) {
+        $label = $namaBulan[(int) substr($bulan, 5, 2)];
+        if (count($tahun) > 1) {
+            $label .= ' ' . substr($bulan, 0, 4);
+        }
+        $keys[]     = $bulan;
+        $labels[]   = $label;
+        $jumlahNb[] = count($v['nb']);
+        $tonase[]   = round($v['berat'] / 1000, 2);
+        $luas[]     = round($v['luas'], 2);
     }
 
     return [
-        'labels' => $labels,
-        'tonase' => $tonase,
-        'luas'   => $luas,
-        'detail' => $detail,
+        'keys'      => $keys,
+        'labels'    => $labels,
+        'jumlah_nb' => $jumlahNb,
+        'tonase'    => $tonase,
+        'luas'      => $luas,
+        'detail'    => $detail,
     ];
 }
 
@@ -90,10 +125,13 @@ function getBahanBakuData(?mysqli $db, string $start, string $end): array
 function renderBahanBakuChartSection(): void
 {
     ?>
-    <!-- Right: Bar Chart (Tonase & Luas per Ketebalan) -->
+    <!-- Right: Bar Chart (Pembelian per Bulan) -->
     <section class="purchase-barchart-card">
         <div class="purchase-barchart-header">
             <h3 class="purchase-barchart-title">Pembelian Bahan Baku Kaca</h3>
+            <select id="monthlyTebalSelect" onchange="setMonthlyTebal(this.value)" aria-label="Filter ketebalan kaca" style="height:32px; padding:0 10px; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; font-size:12px; font-weight:700; color:#334155; cursor:pointer;">
+                <option value="">Semua Ketebalan</option>
+            </select>
         </div>
         <div class="purchase-barchart-card">
             <div class="purchase-barchart-container">
@@ -107,6 +145,7 @@ function renderBahanBakuChartSection(): void
 /** Modal detail tonase & luas kaca */
 function renderBahanBakuModal(array $monthlyDetailList): void
 {
+    $jumlahNb = count(array_unique(array_column($monthlyDetailList, 'nb_key')));
     ?>
     <!-- ==========================================
          MODAL POPUP: DETAIL TONASE & LUAS KACA
@@ -124,7 +163,7 @@ function renderBahanBakuModal(array $monthlyDetailList): void
                         <div class="period-header-title-wrap">
                             <h3>
                                 Detail Tonase &amp; Luas Kaca
-                                <span class="period-badge-count" id="monthlyHeaderBadge"><?= count($monthlyDetailList) ?> Data</span>
+                                <span class="period-badge-count" id="monthlyHeaderBadge"><?= $jumlahNb ?> NB</span>
                             </h3>
                             <p id="monthlyHeaderSubtitle">Rincian tonase dan luasan berdasarkan Nota Beli (NB)</p>
                         </div>
@@ -192,7 +231,7 @@ function renderBahanBakuModal(array $monthlyDetailList): void
             <!-- Footer Modal -->
             <div class="period-modal-bottom">
                 <div class="period-bottom-info" id="monthlyFooterCount">
-                    Menampilkan <?= count($monthlyDetailList) ?> data
+                    Menampilkan <?= $jumlahNb ?> NB
                 </div>
 
                 <div class="period-bottom-controls">
@@ -214,40 +253,63 @@ function renderBahanBakuScript(array $bahanBaku): void
     ?>
 <script>
 // ======================================
-// BAR CHART: TONASE & LUAS PER KETEBALAN (+ KLIK POPUP)
+// BAR CHART: PEMBELIAN PER BULAN (+ KLIK POPUP)
 // ======================================
-const monthlyLabels = <?= pembelian_json($bahanBaku['labels']) ?>;
-const monthlyTonase = <?= pembelian_json($bahanBaku['tonase']) ?>;
-const monthlyLuas   = <?= pembelian_json($bahanBaku['luas']) ?>;
+// 'nb'          : tinggi bar & angka samping = jumlah NB
+// 'tonase_luas' : 2 bar per bulan (Tonase & Luas), jumlah NB muncul di tooltip
+const MONTHLY_CHART_MODE = 'nb';
 
+const monthlyKeys     = <?= pembelian_json($bahanBaku['keys']) ?>;
+const monthlyLabels   = <?= pembelian_json($bahanBaku['labels']) ?>;
+const monthlyJumlahNb = <?= pembelian_json($bahanBaku['jumlah_nb']) ?>;
+const monthlyTonase   = <?= pembelian_json($bahanBaku['tonase']) ?>;
+const monthlyLuas     = <?= pembelian_json($bahanBaku['luas']) ?>;
+
+const fmtMonthly = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+
+let monthlyChart = null;
 const barEl = document.getElementById('monthlyBarChart');
 if (barEl) {
-    const ctxBar = barEl.getContext('2d');
-    new Chart(ctxBar, {
-        type: 'bar',
-        data: {
-            labels: monthlyLabels,
-            datasets: [
-                {
-                    label: 'Tonase (Ton)',
-                    data: monthlyTonase,
-                    backgroundColor: '#7b77eb',
-                    borderRadius: 3,
-                    barPercentage: 0.65,
-                    categoryPercentage: 0.6,
-                    yAxisID: 'yTonase'
-                },
-                {
-                    label: 'Luas (m²)',
-                    data: monthlyLuas,
-                    backgroundColor: '#5ad8b9',
-                    borderRadius: 3,
-                    barPercentage: 0.65,
-                    categoryPercentage: 0.6,
-                    yAxisID: 'yLuas'
-                }
-            ]
+    const modeNb = MONTHLY_CHART_MODE === 'nb';
+    const barStyle = { borderRadius: 3, barPercentage: 0.65, categoryPercentage: 0.6 };
+
+    const datasets = modeNb
+        ? [{ ...barStyle, label: 'Jumlah Pembelian (NB)', data: monthlyJumlahNb, backgroundColor: '#7b77eb', yAxisID: 'yUtama' }]
+        : [
+            { ...barStyle, label: 'Tonase (Ton)', data: monthlyTonase, backgroundColor: '#7b77eb', yAxisID: 'yUtama' },
+            { ...barStyle, label: 'Luas (m²)', data: monthlyLuas, backgroundColor: '#5ad8b9', yAxisID: 'yLuas' }
+        ];
+
+    const scales = {
+        yUtama: {
+            type: 'linear',
+            position: 'left',
+            beginAtZero: true,
+            ticks: {
+                font: { size: 11, weight: '600' },
+                color: '#7b77eb',
+                ...(modeNb ? { precision: 0 } : {})
+            },
+            grid: { color: '#eef2f6', borderDash: [3, 3], drawBorder: false }
         },
+        x: {
+            ticks: { font: { size: 11, weight: '600' }, color: '#64748b' },
+            grid: { display: false, drawBorder: false }
+        }
+    };
+    if (!modeNb) {
+        scales.yLuas = {
+            type: 'linear',
+            position: 'right',
+            beginAtZero: true,
+            ticks: { display: false },
+            grid: { drawOnChartArea: false, drawBorder: false }
+        };
+    }
+
+    monthlyChart = new Chart(barEl.getContext('2d'), {
+        type: 'bar',
+        data: { labels: monthlyLabels, datasets: datasets },
         options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -256,9 +318,7 @@ if (barEl) {
             },
             onClick: function(event, elements) {
                 if (elements.length > 0) {
-                    const index = elements[0].index;
-                    const tebalKaca = monthlyLabels[index];
-                    openMonthlyDetailModal(tebalKaca);
+                    openMonthlyDetailModal(monthlyKeys[elements[0].index]);
                 }
             },
             plugins: {
@@ -280,88 +340,98 @@ if (barEl) {
                     padding: 10,
                     cornerRadius: 8,
                     callbacks: {
-                        title: function(context) {
-                            return 'Kaca Ketebalan: ' + context[0].label + ' mm';
-                        },
-                        afterLabel: function() {
-                            return ' 🔍 Klik grafik untuk melihat rincian barang';
+                        title: (context) => 'Pembelian ' + context[0].label,
+                        afterBody: (context) => {
+                            const i = context[0].dataIndex;
+                            const info = modeNb
+                                ? [`Tonase: ${fmtMonthly(monthlyTonase[i])} Ton`, `Luas: ${fmtMonthly(monthlyLuas[i])} m²`]
+                                : [`Jumlah Pembelian: ${monthlyJumlahNb[i]} NB`];
+                            return info.concat('🔍 Klik grafik untuk melihat rincian');
                         }
                     }
                 }
             },
-            scales: {
-                yTonase: {
-                    type: 'linear',
-                    position: 'left',
-                    beginAtZero: true,
-                    ticks: {
-                        font: { size: 11, weight: '600' },
-                        color: '#7b77eb'
-                    },
-                    grid: {
-                        color: '#eef2f6',
-                        borderDash: [3, 3],
-                        drawBorder: false
-                    }
-                },
-                yLuas: {
-                    type: 'linear',
-                    position: 'right',
-                    beginAtZero: true,
-                    ticks: {
-                        font: { size: 11, weight: '600' },
-                        color: '#2fb394',
-                        display: false // <--- Angka/skala di sisi kanan dihilangkan di sini
-                    },
-                    grid: {
-                        drawOnChartArea: false,
-                        drawBorder: false
-                    }
-                },
-                x: {
-                    ticks: {
-                        font: { size: 11, weight: '600' },
-                        color: '#64748b'
-                    },
-                    grid: {
-                        display: false,
-                        drawBorder: false
-                    }
-                }
-            }
+            scales: scales
         }
     });
 }
 
 // ======================================
-// LOGIKA MODAL DETAIL
+// LOGIKA MODAL DETAIL (1 baris = 1 NB)
 // ======================================
 const monthlyDetailData = <?= pembelian_json($bahanBaku['detail']) ?>;
-let filteredMonthlyIndices = monthlyDetailData.map((_, i) => i);
-let activeTebalFilter = null;
 
-function openMonthlyDetailModal(tebal) {
+// Gabungkan barang-barang dengan NB yang sama (mengikuti filter ketebalan)
+let activeTebal = '';
+let monthlyNbList = [];
+
+function buildMonthlyNbList() {
+    const map = new Map();
+    monthlyDetailData.forEach((item) => {
+        if (activeTebal && item.tebal !== activeTebal) return;
+        const key = item.bulan + '|' + item.nb_key;
+        if (!map.has(key)) {
+            map.set(key, { key: key, bulan: item.bulan, no_nb: item.no_nb, items: [], tonase: 0, luas: 0, nominal: 0 });
+        }
+        const nb = map.get(key);
+        nb.items.push(item);
+        nb.tonase  += item.tonase;
+        nb.luas    += item.luas;
+        nb.nominal += item.nominal;
+    });
+    monthlyNbList = Array.from(map.values());
+}
+buildMonthlyNbList();
+
+function setMonthlyTebal(value) {
+    activeTebal = value;
+    buildMonthlyNbList();
+
+    // Hitung ulang grafik; semua bulan tetap tampil
+    const perBulan = monthlyKeys.map((k) => monthlyNbList.filter((nb) => nb.bulan === k));
+    const total = (list, field) => list.reduce((t, nb) => t + nb[field], 0);
+    perBulan.forEach((list, i) => {
+        monthlyJumlahNb[i] = list.length;
+        monthlyTonase[i]   = Math.round(total(list, 'tonase') / 10) / 100;
+        monthlyLuas[i]     = Math.round(total(list, 'luas') * 100) / 100;
+    });
+    if (monthlyChart) monthlyChart.update();
+}
+
+const monthlyTebalSelect = document.getElementById('monthlyTebalSelect');
+if (monthlyTebalSelect) {
+    [...new Set(monthlyDetailData.map((item) => item.tebal))]
+        .sort((x, y) => Number(x) - Number(y))
+        .forEach((t) => monthlyTebalSelect.add(new Option(fmtMonthly(Number(t)) + ' mm', t)));
+}
+
+let filteredMonthlyNb = [];
+let activeBulanFilter = null;
+const expandedMonthlyNb = new Set();
+
+function escapeMonthly(value) {
+    return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function monthlyBulanLabel(key) {
+    const i = monthlyKeys.indexOf(key);
+    return i >= 0 ? monthlyLabels[i] : '';
+}
+
+function openMonthlyDetailModal(bulan) {
     const modal = document.getElementById('monthlyDetailModal');
     if (!modal) return;
     modal.classList.add('active');
     document.body.style.overflow = 'hidden';
 
-    activeTebalFilter = tebal || null;
+    activeBulanFilter = bulan || null;
+    expandedMonthlyNb.clear();
 
     const searchInput = document.getElementById('monthlySearchInput');
     if (searchInput) searchInput.value = '';
 
-    const subtitle = document.getElementById('monthlyHeaderSubtitle');
-    if (subtitle) {
-        if (tebal) {
-            subtitle.innerHTML = `Rincian barang ketebalan <strong>${tebal} mm</strong> &mdash; klik <em>Reset Filter</em> untuk tampilkan seluruh ukuran`;
-        } else {
-            subtitle.innerText = 'Rincian tonase dan luasan berdasarkan Nota Beli (NB)';
-        }
-    }
-
     const resetBtn = document.getElementById('monthlyResetBtn');
-    if (resetBtn) resetBtn.style.display = tebal ? 'inline-flex' : 'none';
+    if (resetBtn) resetBtn.style.display = activeBulanFilter ? 'inline-flex' : 'none';
 
     filterMonthlyList();
 }
@@ -371,7 +441,7 @@ function closeMonthlyDetailModal() {
     if (!modal) return;
     modal.classList.remove('active');
     document.body.style.overflow = '';
-    activeTebalFilter = null;
+    activeBulanFilter = null;
 }
 
 function handleMonthlyBackdropClick(e) {
@@ -381,9 +451,8 @@ function handleMonthlyBackdropClick(e) {
 }
 
 function resetMonthlyFilter() {
-    activeTebalFilter = null;
-    const subtitle = document.getElementById('monthlyHeaderSubtitle');
-    if (subtitle) subtitle.innerText = 'Rincian tonase dan luasan berdasarkan Nota Beli (NB)';
+    activeBulanFilter = null;
+    expandedMonthlyNb.clear();
     const resetBtn = document.getElementById('monthlyResetBtn');
     if (resetBtn) resetBtn.style.display = 'none';
     const searchInput = document.getElementById('monthlySearchInput');
@@ -391,110 +460,143 @@ function resetMonthlyFilter() {
     filterMonthlyList();
 }
 
+function toggleMonthlyNb(key) {
+    if (expandedMonthlyNb.has(key)) {
+        expandedMonthlyNb.delete(key);
+    } else {
+        expandedMonthlyNb.add(key);
+    }
+    renderMonthlyTable();
+}
+
+function monthlyValueCells(row) {
+    return `
+        <td style="text-align: right; font-weight: 700; color: #4f46e5;">${fmtMonthly(row.tonase)} Kg</td>
+        <td style="text-align: right; font-weight: 700; color: #059669;">${fmtMonthly(row.luas)} m²</td>
+        <td class="period-nominal-text" style="text-align: right;">${formatRupiah(row.nominal)}</td>
+    `;
+}
+
 function renderMonthlyTable() {
     const tbody = document.getElementById('monthlyTableBody');
     const emptyMsg = document.getElementById('monthlyEmptyMessage');
     if (!tbody) return;
     tbody.innerHTML = '';
+    if (emptyMsg) emptyMsg.style.display = filteredMonthlyNb.length ? 'none' : 'block';
 
-    if (filteredMonthlyIndices.length === 0) {
-        if (emptyMsg) emptyMsg.style.display = 'block';
-        return;
-    }
+    filteredMonthlyNb.forEach((nb, loopIdx) => {
+        const multi = nb.items.length > 1;
+        const open = expandedMonthlyNb.has(nb.key);
+        const more = multi
+            ? ` <span style="color:#4f46e5; font-weight:700; white-space:nowrap;">+${nb.items.length - 1} barang lainnya ${open ? '▴' : '▾'}</span>`
+            : '';
 
-    if (emptyMsg) emptyMsg.style.display = 'none';
-
-    filteredMonthlyIndices.forEach((dataIndex, loopIdx) => {
-        const item = monthlyDetailData[dataIndex];
         const tr = document.createElement('tr');
-        const rowNum = '#' + String(loopIdx + 1).padStart(2, '0');
-
         tr.innerHTML = `
-            <td class="period-row-num">${rowNum}</td>
-            <td><span class="period-nb-badge">${item.no_nb}</span></td>
-            <td class="period-barang-text">${item.nama_barang}</td>
-            <td style="text-align: right; font-weight: 700; color: #4f46e5;">${item.tonase.toLocaleString('id-ID')} Kg</td>
-            <td style="text-align: right; font-weight: 700; color: #059669;">${item.luas.toLocaleString('id-ID')} m²</td>
-            <td class="period-nominal-text" style="text-align: right;">${formatRupiah(item.nominal)}</td>
+            <td class="period-row-num">#${String(loopIdx + 1).padStart(2, '0')}</td>
+            <td><span class="period-nb-badge">${escapeMonthly(nb.no_nb)}</span></td>
+            <td class="period-barang-text">${escapeMonthly(nb.items[0].nama_barang)}${more}</td>
+            ${monthlyValueCells(nb)}
         `;
-
+        if (multi) {
+            tr.style.cursor = 'pointer';
+            tr.title = 'Klik untuk melihat semua barang dalam NB ini';
+            tr.onclick = () => toggleMonthlyNb(nb.key);
+        }
         tbody.appendChild(tr);
+
+        // Rincian semua barang dalam NB yang sama (baris di atas = total NB)
+        if (multi && open) {
+            nb.items.forEach((item) => {
+                const sub = document.createElement('tr');
+                sub.style.background = '#f8fafc';
+                sub.innerHTML = `
+                    <td></td>
+                    <td></td>
+                    <td class="period-barang-text">↳ ${escapeMonthly(item.nama_barang)}</td>
+                    ${monthlyValueCells(item)}
+                `;
+                tbody.appendChild(sub);
+            });
+        }
     });
 
-    const totalData = monthlyDetailData.length;
-    const footerCount = document.getElementById('monthlyFooterCount');
-    if (footerCount) {
-        const labelFilter = activeTebalFilter ? ` (Tebal ${activeTebalFilter}mm)` : '';
-        footerCount.innerText = `Menampilkan ${filteredMonthlyIndices.length} dari ${totalData} data${labelFilter}`;
+    const sum = (field) => filteredMonthlyNb.reduce((total, nb) => total + nb[field], 0);
+    const bulanLabel = activeBulanFilter ? monthlyBulanLabel(activeBulanFilter) : '';
+
+    const subtitle = document.getElementById('monthlyHeaderSubtitle');
+    if (subtitle) {
+        subtitle.innerHTML = `${bulanLabel ? 'Pembelian ' + bulanLabel : 'Seluruh pembelian'}${activeTebal ? ' (' + fmtMonthly(Number(activeTebal)) + ' mm)' : ''} &mdash; Tonase <strong>${fmtMonthly(sum('tonase'))} Kg</strong> &middot; Luas <strong>${fmtMonthly(sum('luas'))} m²</strong>`;
     }
 
-    const currentNominal = filteredMonthlyIndices.reduce((sum, idx) => sum + monthlyDetailData[idx].nominal, 0);
+    const totalNb = monthlyNbList.length;
+    const footerCount = document.getElementById('monthlyFooterCount');
+    if (footerCount) {
+        footerCount.innerText = `Menampilkan ${filteredMonthlyNb.length} dari ${totalNb} NB${bulanLabel ? ' (' + bulanLabel + ')' : ''}`;
+    }
+
     const summaryTotal = document.getElementById('monthlySummaryTotal');
-    if (summaryTotal) summaryTotal.innerText = formatRupiah(currentNominal) + ',00';
+    if (summaryTotal) summaryTotal.innerText = formatRupiah(sum('nominal')) + ',00';
 
     const headerBadge = document.getElementById('monthlyHeaderBadge');
-    if (headerBadge) headerBadge.innerText = filteredMonthlyIndices.length + ' Data';
+    if (headerBadge) headerBadge.innerText = filteredMonthlyNb.length + ' NB';
 }
 
 function filterMonthlyList() {
     const searchInput = document.getElementById('monthlySearchInput');
     const searchVal = searchInput ? searchInput.value.toLowerCase().trim() : '';
 
-    filteredMonthlyIndices = [];
+    filteredMonthlyNb = monthlyNbList.filter((nb) => {
+        if (activeBulanFilter !== null && nb.bulan !== activeBulanFilter) return false;
+        if (!searchVal || nb.no_nb.toLowerCase().includes(searchVal)) return true;
 
-    monthlyDetailData.forEach((item, index) => {
-        const matchTebal = activeTebalFilter === null || item.tebal === activeTebalFilter;
-        const matchSearch = !searchVal ||
-            item.no_nb.toLowerCase().includes(searchVal) ||
-            item.nama_barang.toLowerCase().includes(searchVal);
-
-        if (matchTebal && matchSearch) {
-            filteredMonthlyIndices.push(index);
-        }
+        const hit = nb.items.findIndex((item) => item.nama_barang.toLowerCase().includes(searchVal));
+        if (hit > 0) expandedMonthlyNb.add(nb.key); // barang yang dicari ada di dalam NB
+        return hit >= 0;
     });
 
     renderMonthlyTable();
 }
 
 function exportMonthlyList() {
-    if (filteredMonthlyIndices.length === 0) {
+    if (filteredMonthlyNb.length === 0) {
         alert('Tidak ada data untuk diexport!');
         return;
     }
 
-    let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+    const quote = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const angka = (v) => String(Math.round(v * 100) / 100).replace('.', ','); // desimal format Indonesia
 
-    csvContent += "No;No. NB;Nama Barang;Ketebalan (mm);Tonase (Kg);Luas (m2);Nominal (Rp)\r\n";
+    let csvContent = "\uFEFFNo;No. NB;Nama Barang;Ketebalan (mm);Tonase (Kg);Luas (m2);Nominal (Rp)\r\n";
+    let no = 0;
 
-    filteredMonthlyIndices.forEach((dataIndex, loopIdx) => {
-        const item = monthlyDetailData[dataIndex];
-        const noNb = `"${String(item.no_nb).replace(/"/g, '""')}"`;
-        const namaBarang = `"${String(item.nama_barang).replace(/"/g, '""')}"`;
-
-        const row = [
-            loopIdx + 1,
-            noNb,
-            namaBarang,
-            item.tebal,
-            item.tonase,
-            item.luas,
-            item.nominal
-        ].join(";");
-
-        csvContent += row + "\r\n";
+    filteredMonthlyNb.forEach((nb) => {
+        nb.items.forEach((item) => {
+            csvContent += [
+                ++no,
+                quote(item.no_nb),
+                quote(item.nama_barang),
+                angka(Number(item.tebal)),
+                angka(item.tonase),
+                angka(item.luas),
+                angka(item.nominal)
+            ].join(";") + "\r\n";
+        });
     });
 
-    const fileName = activeTebalFilter
-        ? `Laporan_Bahan_Baku_Kaca_Tebal_${activeTebalFilter}mm.csv`
-        : "Laporan_Bahan_Baku_Kaca.csv";
+    const fileName = 'Laporan_Bahan_Baku_Kaca'
+        + (activeBulanFilter ? '_' + activeBulanFilter : '')
+        + (activeTebal ? '_' + activeTebal + 'mm' : '')
+        + '.csv';
 
-    const encodedUri = encodeURI(csvContent);
+    const url = URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", fileName);
+    link.href = url;
+    link.download = fileName;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
 }
 </script>
     <?php
