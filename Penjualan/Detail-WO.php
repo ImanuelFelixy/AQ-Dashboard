@@ -53,18 +53,32 @@ $params = [
     ':end_date'   => $endDate
 ];
 
+// Filter pencarian memakai nama kolom asli (alias tidak bisa dipakai di WHERE)
+$filter = '';
+$joinCari = '';
+
 if ($keyword !== '') {
-    $sql .= "
+    $filter = "
         AND (
-            no_wo LIKE :keyword
-            OR no_so LIKE :keyword
-            OR pelanggan LIKE :keyword
-            OR barang LIKE :keyword
+            wo.no_wo LIKE :keyword1
+            OR wo.no_so LIKE :keyword2
+            OR s.nama_pelanggan LIKE :keyword3
+            OR i.nama_barang LIKE :keyword4
+            OR wo.kode_barang LIKE :keyword5
         )
     ";
 
-    $params[':keyword'] = "%$keyword%";
+    $joinCari = "
+        LEFT JOIN sales_order s ON s.no_so = wo.no_so
+        LEFT JOIN items i ON i.kode_barang = wo.kode_barang
+    ";
+
+    for ($n = 1; $n <= 5; $n++) {
+        $params[":keyword$n"] = "%$keyword%";
+    }
 }
+
+$sql .= $filter;
 
 // ==========================================
 // 4. HITUNG TOTAL DATA
@@ -72,27 +86,13 @@ if ($keyword !== '') {
 
 $countSql = "
     SELECT COUNT(*)
-    FROM work_order
-    WHERE tgl_trans_wo BETWEEN :start_date AND :end_date
+    FROM work_order wo
+    $joinCari
+    WHERE wo.tgl_trans_wo BETWEEN :start_date AND :end_date
+    $filter
 ";
 
-$countParams = [
-    ':start_date' => $startDate,
-    ':end_date'   => $endDate
-];
-
-if ($keyword !== '') {
-    $countSql .= "
-        AND (
-            no_wo LIKE :keyword
-            OR no_so LIKE :keyword
-            OR pelanggan LIKE :keyword
-            OR barang LIKE :keyword
-        )
-    ";
-
-    $countParams[':keyword'] = "%$keyword%";
-}
+$countParams = $params;
 
 $countStmt = $conn->prepare($countSql);
 $countStmt->execute($countParams);

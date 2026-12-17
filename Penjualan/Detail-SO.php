@@ -22,20 +22,8 @@ $keyword = trim($_GET['keyword'] ?? '');
 // 3. QUERY DATA SALES ORDER
 // ==========================================
 
-$sql = "
-    SELECT
-        no_so,
-        Inquiry_Date AS inquiry_date,
-        Confirm_Date AS confirm_date,
-        Nama_Pelanggan AS nama_pelanggan,
-        Qty_order AS qty_order,
-        Total_rp AS total_rp,
-        Sales AS sales,
-        Alamat AS alamat,
-        Status AS status
-    FROM sales_order
-    WHERE Inquiry_Date BETWEEN :start_date AND :end_date
-";
+// Satu filter yang sama untuk data dan total
+$where = "WHERE confirm_date BETWEEN :start_date AND :end_date";
 
 $params = [
     ':start_date' => $startDate,
@@ -43,56 +31,20 @@ $params = [
 ];
 
 if ($keyword !== '') {
-    $sql .= "
+    $where .= "
         AND (
             no_so LIKE :keyword1
-            OR nama_pelanggan LIKE :keyword2
-            OR sales LIKE :keyword3
+            OR Nama_Pelanggan LIKE :keyword2
+            OR Sales LIKE :keyword3
         )
     ";
 
-    $searchKeyword = "%$keyword%";
-
-    $params[':keyword1'] = $searchKeyword;
-    $params[':keyword2'] = $searchKeyword;
-    $params[':keyword3'] = $searchKeyword;
+    $params[':keyword1'] = $params[':keyword2'] = $params[':keyword3'] = "%$keyword%";
 }
 
-// ==========================================
-// 4. HITUNG TOTAL DATA
-// ==========================================
-
-$sql = "
-    SELECT *
-    FROM sales_order
-    WHERE confirm_date BETWEEN :start_date AND :end_date
-";
-$countSql = "
-    SELECT COUNT(*)
-    FROM sales_order
-    WHERE confirm_date BETWEEN :start_date AND :end_date
-";
-
-$countParams = [
-    ':start_date' => $startDate,
-    ':end_date'   => $endDate
-];
-
-if ($keyword !== '') {
-    $countSql .= "
-        AND (
-            no_so LIKE :keyword1
-            OR nama_pelanggan LIKE :keyword2
-            OR sales LIKE :keyword3
-        )
-    ";
-
-    $searchKeyword = "%$keyword%";
-
-    $countParams[':keyword1'] = $searchKeyword;
-    $countParams[':keyword2'] = $searchKeyword;
-    $countParams[':keyword3'] = $searchKeyword;
-}
+$sql = "SELECT * FROM sales_order $where";
+$countSql = "SELECT COUNT(*) FROM sales_order $where";
+$countParams = $params;
 
 $countStmt = $conn->prepare($countSql);
 $countStmt->execute($countParams);
