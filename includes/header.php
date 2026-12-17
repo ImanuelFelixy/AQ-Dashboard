@@ -58,6 +58,13 @@ $basePath = $basePath ?? (str_contains($_SERVER['PHP_SELF'], '/pages/') ? '../' 
         </a>
     </li>
 
+    <li class="nav-item">
+        <a class="nav-link <?= $activePage === 'import' ? 'active' : '' ?>"
+           href="<?= $basePath ?>import-data.php">
+            <i class="bi bi-file-earmark-arrow-up"></i> Import Data
+        </a>
+    </li>
+
 </ul>
             <div class="nav-user">
     <div class="user-avatar">A</div>

@@ -1,7 +1,7 @@
 <?php
 
 $host     = 'localhost';
-$dbname   = 'dbdb_aq';
+$dbname   = 'dummy_aq';
 $username = 'root';
 $password = '';
 
