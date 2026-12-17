@@ -503,6 +503,53 @@ require_once __DIR__ . '/../includes/header.php';
     }
 }
 </style>
+<style>
+/* Penyegaran tampilan detail, senada dengan dashboard */
+.detail-container { padding:24px 28px; background:#f5f7fc; }
+.detail-card { padding:0; background:transparent; border:0; box-shadow:none; }
+.detail-card::before { display:none; }
+.detail-header { padding:20px 24px; margin:0 0 16px; border:0; border-radius:16px; background:linear-gradient(115deg,#fff 35%,#dbeeff); border-left:6px solid #0ea5e9; box-shadow:0 4px 18px rgba(30,64,120,.07); }
+.detail-header h1, .detail-header h2 { font-size:24px; margin:0 0 4px; color:#0b2f5c; }
+.detail-header p { margin:0; }
+.detail-header a { background:#fff; border:1px solid #bfdcf7; border-radius:999px; }
+.filter-form { background:#eaf2ff; border:1px solid #d3e4fb; border-radius:14px; padding:14px 16px; margin-bottom:14px; }
+.filter-form input, .filter-form select, .filter-form button { height:42px; border-radius:10px; }
+.filter-form input, .filter-form select { background:#fff; }
+.total-data { display:inline-flex; margin-bottom:12px; padding:11px 20px 11px 52px; border-radius:999px; background:#fff; border:1px solid #d3e4fb; }
+.total-data::before { left:10px; }
+.table-responsive { background:#fff; border:1px solid #dce8f8; border-radius:14px; box-shadow:0 6px 22px rgba(30,64,120,.07); overflow-x:auto; }
+.table-responsive table { width:100%; margin:0; border-collapse:collapse; }
+.table-responsive th { background:#0866c6; color:#fff; padding:14px 12px; white-space:nowrap; }
+.table-responsive td { padding:11px 12px; white-space:nowrap; font-variant-numeric:tabular-nums; border-bottom:1px solid #edf2f9; }
+.table-responsive tbody tr:nth-child(even) td { background:#f7fbff; }
+.table-responsive tbody tr:hover td { background:#e6f3ff; }
+.table-responsive td a { border-radius:999px; }
+.badge-s { display:inline-block; padding:4px 11px; border-radius:999px; font-size:11px; font-weight:700; background:#e8eef7; color:#475569; }
+.badge-s.ok { background:#d9f7e8; color:#087a4b; }
+.badge-s.warn { background:#fff0d6; color:#a15c00; }
+@media (max-width:768px) { .detail-container { padding:14px 10px; } .detail-header { padding:16px; } }
+</style>
+<script>
+// Status & prioritas jadi label berwarna, tanggal kosong jadi strip
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.table-responsive table').forEach(table => {
+        const heads = [...table.querySelectorAll('th')].map(th => th.textContent.trim());
+        table.querySelectorAll('tbody tr').forEach(row => [...row.cells].forEach((td, i) => {
+            const text = td.textContent.trim();
+            if (text === '0000-00-00') td.textContent = '—';
+            else if (text && /status|prioritas/i.test(heads[i] || '')) {
+                const badge = document.createElement('span');
+                const tone = /belum|proses|pending|^prioritas|urgent/i.test(text) ? ' warn'
+                    : /final|terkirim|selesai|diterima/i.test(text) ? ' ok' : '';
+                badge.className = 'badge-s' + tone;
+                badge.textContent = text;
+                td.replaceChildren(badge);
+            }
+        }));
+    });
+});
+</script>
+
 
 <div class="detail-container">
     <div class="detail-card">
@@ -693,4 +740,3 @@ require_once __DIR__ . '/../includes/header.php';
 </div>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
-```

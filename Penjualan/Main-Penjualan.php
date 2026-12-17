@@ -840,6 +840,64 @@ foreach ($invoiceRows as $row) {
         display: none !important;
     }
 }
+
+/* HEADER (sama dengan Pembelian & Produksi) + penyegaran konten */
+.sales-dashboard { background:#f5f7fc; padding:24px 28px; }
+.production-heading { display:flex; justify-content:space-between; align-items:center; gap:20px; margin-bottom:20px; }
+.production-title { display:flex; align-items:center; gap:10px; }
+.production-title .heading-icon { color:#0866c6; font-size:22px; display:flex; }
+.production-title h1 { font-size:22px; font-weight:800; color:#25364d; margin:0; }
+.production-actions { display:flex; flex-wrap:wrap; gap:9px; }
+.production-btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:10px 15px; border-radius:8px; border:1px solid #dce5f1; background:#fff; color:#46566d; font-size:12px; font-weight:700; cursor:pointer; transition:.2s; }
+.production-btn:hover { background:#edf4ff; color:#0866c6; border-color:#bcd5f5; }
+.production-btn.primary { background:#0866c6; color:#fff; border-color:#0866c6; }
+.production-btn.primary:hover { background:#0754a5; border-color:#0754a5; }
+.sales-banner-card, .sales-invoice-card, .sales-sub-card { background:#fff; border:1px solid #e3eaf5; border-radius:14px; box-shadow:0 4px 18px rgba(30,64,120,.06); }
+.sales-invoice-card::before { display:none; }
+.sales-filter-body { padding:16px 20px; background:transparent; }
+.sales-filter-title { text-transform:none; letter-spacing:0; margin-bottom:10px; }
+.sales-filter-form input[type="date"], .sales-filter-submit, .sales-today { height:42px; border-radius:8px; }
+.sales-invoice-title, .sales-sub-title { text-align:left; justify-content:flex-start; }
+.sales-invoice-header, .sales-sub-header { justify-content:flex-start; }
+@media (max-width:768px) {
+  .sales-dashboard { padding:16px 12px; }
+  .production-heading { flex-direction:column; align-items:flex-start; }
+  .production-title h1 { font-size:18px; }
+  .production-actions { width:100%; }
+  .production-btn { flex:1; }
+}
+@media print { .production-actions { display:none !important; } }
+
+/* Filter biru langit seperti Pembelian & Produksi */
+.sales-banner-card { background:#eaf2ff; border-color:#dce9fb; border-radius:15px; }
+.sales-filter-form input[type="date"], .sales-today { background:#fff; }
+.sales-invoice-card, .sales-sub-card { border-top:4px solid #38bdf8; }
+/* Kartu order: ringkas, terang, seimbang dengan logistik */
+.sales-bottom-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch; }
+.sales-sub-card { min-width:0; display:flex; flex-direction:column; }
+.sales-operasional-container { flex:1; grid-template-columns:1fr; grid-auto-rows:1fr; gap:16px; }
+.s-metric-box { min-height:0; display:flex; flex-direction:column; justify-content:space-between; gap:14px; padding:20px 22px; background:linear-gradient(120deg,#fff 40%,#e6f4ff); border:1px solid #d6e8fb; border-left:5px solid #0ea5e9; border-radius:14px; }
+.s-metric-box:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(8,102,198,.14); }
+.s-metric-box::after { display:none; }
+.s-metric-box .s-box-metric { margin:0; }
+.s-metric-box .s-metric-num { font-size:36px; font-weight:800; color:#0754a5; line-height:1; }
+.s-metric-box .s-box-footer { margin:0; padding-top:12px; border-top:1px dashed #c5ddf5; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
+.s-metric-box .s-box-footer > :last-child { font-size:20px; font-weight:800; color:#0b2f5c; font-variant-numeric:tabular-nums; }
+@media (max-width:1100px) { .sales-bottom-grid { grid-template-columns:minmax(0,1fr); } }
+.log-gauge { position:relative; height:150px; }
+.log-center { position:absolute; left:0; right:0; bottom:2px; text-align:center; pointer-events:none; }
+.log-center strong { display:block; font-size:30px; color:#0f766e; line-height:1.1; }
+.log-center span, .log-total { font-size:12px; color:#6b7a90; }
+.log-list { display:grid; gap:10px; margin-top:18px; }
+.log-row { display:grid; grid-template-columns:38px 1fr auto; gap:4px 12px; align-items:center; padding:10px 12px; border:1px solid #e3eaf5; border-radius:12px; text-decoration:none; color:#25364d; transition:.2s; }
+.log-row:hover, .log-row:focus-visible { border-color:var(--c); transform:translateX(3px); }
+.log-row > i { grid-row:span 2; width:38px; height:38px; display:grid; place-items:center; border-radius:10px; background:var(--c); color:#fff; font-size:18px; }
+.log-name { font-size:13px; font-weight:700; }
+.log-row b { text-align:right; font-size:15px; }
+.log-bar { height:6px; border-radius:6px; background:#edf1f8; overflow:hidden; }
+.log-bar span { display:block; height:100%; background:var(--c); }
+.log-row small { text-align:right; color:#6b7a90; }
+.log-total { margin:12px 0 0; text-align:center; }
 </style>
 
 <!-- ==========================================
@@ -848,42 +906,27 @@ foreach ($invoiceRows as $row) {
 
 <main class="sales-dashboard">
 
-    <!-- TOPBAR: USER GREETING & ACTIONS -->
-    <section class="sales-topbar">
-        <span class="sales-user-tag">
-            Halo, <span><?= htmlspecialchars($currentUser) ?></span>
-        </span>
-
-        <div class="sales-actions">
-            <button type="button" class="sales-btn" onclick="location.reload()">
-                <i class="bi bi-arrow-clockwise"></i>
-                Refresh Data
+    <!-- HEADER DASHBOARD -->
+    <section class="production-heading">
+        <div class="production-title">
+            <div class="heading-icon"><i class="bi bi-clipboard2-data-fill"></i></div>
+            <h1>Dashboard Monitoring Penjualan — AQUAMATE</h1>
+        </div>
+        <div class="production-actions">
+            <button type="button" class="production-btn" onclick="location.reload()">
+                <i class="bi bi-arrow-clockwise"></i> Refresh Data
             </button>
-
-            <button type="button" class="sales-btn" onclick="exportExcel()">
-                <i class="bi bi-file-earmark-excel"></i>
-                Export XLS
+            <button type="button" class="production-btn" onclick="exportExcel()">
+                <i class="bi bi-file-earmark-excel"></i> Export XLS
             </button>
-
-            <button type="button" class="sales-btn primary" onclick="window.print()">
-                <i class="bi bi-printer"></i>
-                Print Laporan
+            <button type="button" class="production-btn primary" onclick="window.print()">
+                <i class="bi bi-printer"></i> Print Laporan
             </button>
         </div>
     </section>
 
-    <!-- BANNER & FILTER TRANSAKSI -->
+    <!-- FILTER TRANSAKSI -->
     <section class="sales-banner-card">
-        <div class="sales-banner-header">
-            <h1 class="sales-banner-title">
-                <i class="bi bi-graph-up-arrow"></i>
-                Dashboard Monitoring Transaksi Penjualan
-            </h1>
-            <p class="sales-banner-desc">
-                Pelacakan status transaksi Sales Order, progres Work Order, pengiriman logistik, dan faktur penjualan secara kontinu.
-            </p>
-        </div>
-
         <div class="sales-filter-body">
             <div class="sales-filter-title">
                 <i class="bi bi-calendar3"></i>
@@ -1011,21 +1054,35 @@ foreach ($invoiceRows as $row) {
                 <h3 class="sales-sub-title">Monitoring Logistik</h3>
             </div>
 
-            <div class="sales-pie-layout">
-                <div class="sales-pie-wrapper">
-                    <canvas id="logisticsPieChart"></canvas>
-                </div>
-
-                <div class="sales-pie-legend">
-                    <?php foreach ($logisticData as $item): ?>
-                        <div class="sales-legend-item">
-                            <span class="sales-legend-dot" style="background: <?= $item['color'] ?>;"></span>
-                            <span><?= htmlspecialchars($item['label']) ?></span>
-                        </div>
-                    <?php endforeach; ?>
+            <?php
+            $logStyle = [['#0ea5e9', 'bi-box-seam'], ['#f59e0b', 'bi-truck'], ['#10b981', 'bi-check2-circle']];
+            $logTotal = array_sum(array_column($logisticData, 'value'));
+            $logDone  = $logisticData[2]['percent'] ?? 0;
+            ?>
+            <div class="log-gauge">
+                <canvas id="logisticsPieChart"></canvas>
+                <div class="log-center">
+                    <strong><?= htmlspecialchars((string) $logDone) ?>%</strong>
+                    <span>sudah diterima</span>
                 </div>
             </div>
-               </div>
+
+            <div class="log-list">
+                <?php foreach (array_values($logisticData) as $i => $item):
+                    [$color, $icon] = $logStyle[$i % 3];
+                    $link = 'Detail-Logistik.php?' . http_build_query(['tanggal_awal' => $startDate, 'tanggal_akhir' => $endDate, 'status' => $item['label']]);
+                ?>
+                    <a class="log-row" style="--c: <?= $color ?>" href="<?= htmlspecialchars($link) ?>">
+                        <i class="bi <?= $icon ?>"></i>
+                        <span class="log-name"><?= htmlspecialchars($item['label']) ?></span>
+                        <b><?= number_format($item['value'], 0, ',', '.') ?></b>
+                        <span class="log-bar"><span style="width: <?= (float) $item['percent'] ?>%"></span></span>
+                        <small><?= htmlspecialchars((string) $item['percent']) ?>%</small>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+            <p class="log-total">Total <?= number_format($logTotal, 0, ',', '.') ?> pengiriman. Klik status untuk melihat detail.</p>
+        </div>
     </section>
 
 </main>
@@ -1131,67 +1188,40 @@ const logValues = logisticData.map(l => l.value);
 const logColors = logisticData.map(l => l.color);
 const logLabels = logisticData.map(l => l.label);
 
-const ctxLogistics = document.getElementById('logisticsPieChart').getContext('2d');
+// Warna grafik
+(() => {
+    const chart = Chart.getChart(ctxInvoice.canvas);
+    const g = ctxInvoice.createLinearGradient(0, 0, 0, 300);
+    g.addColorStop(0, 'rgba(8,102,198,.22)');
+    g.addColorStop(1, 'rgba(8,102,198,0)');
+    Object.assign(chart.data.datasets[0], {
+        borderColor: '#0866c6', pointBorderColor: '#0866c6',
+        pointHoverBackgroundColor: '#0866c6', backgroundColor: g,
+        cubicInterpolationMode: 'monotone'
+    });
+    chart.update();
+})();
 
-new Chart(ctxLogistics, {
+
+const logTotal = logisticData.reduce((n, l) => n + Number(l.value), 0);
+
+new Chart(document.getElementById('logisticsPieChart'), {
     type: 'doughnut',
     data: {
-        labels: logLabels,
+        labels: logisticData.map(l => l.label),
         datasets: [{
-            data: logValues,
-            backgroundColor: logColors,
-            borderWidth: 1,
-            borderColor: '#ffffff',
-            hoverOffset: 8,
-borderWidth: 4,
-borderColor: '#ffffff',
-spacing: 3,
-borderRadius: 5
+            data: logTotal ? logisticData.map(l => Number(l.value)) : [1],
+            backgroundColor: logTotal ? ['#0ea5e9', '#f59e0b', '#10b981'] : ['#e5edf7'],
+            borderWidth: 0,
+            borderRadius: 8
         }]
     },
     options: {
-        cutout: '72%',
-        responsive: true,
+        rotation: -90,
+        circumference: 180,
+        cutout: '76%',
         maintainAspectRatio: false,
-
-        onClick: function(event, elements) {
-            if (elements.length > 0) {
-                const index = elements[0].index;
-                const selectedStatus = logisticData[index].label;
-
-                const params = new URLSearchParams({
-                    tanggal_awal: '<?= htmlspecialchars($startDate) ?>',
-                    tanggal_akhir: '<?= htmlspecialchars($endDate) ?>',
-                    status: selectedStatus
-                });
-
-                window.location.href = 'Detail-Logistik.php?' + params.toString();
-            }
-        },
-
-        onHover: function(event, elements) {
-            event.native.target.style.cursor =
-                elements.length > 0 ? 'pointer' : 'default';
-        },
-
-        plugins: {
-            legend: {
-                display: false
-            },
-            tooltip: {
-                backgroundColor: '#1e293b',
-                titleFont: { weight: 'bold', size: 12 },
-                bodyFont: { size: 11 },
-                padding: 10,
-                cornerRadius: 8,
-                callbacks: {
-                    label: function(context) {
-                        const item = logisticData[context.dataIndex];
-                        return ` ${item.label}: ${item.value} (${item.percent}%)`;
-                    }
-                }
-            }
-        }
+        plugins: { legend: { display: false }, tooltip: { enabled: logTotal > 0 } }
     }
 });
 

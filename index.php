@@ -116,6 +116,29 @@ require __DIR__ . '/includes/header.php';
     .welcome-art { opacity: .25; }
     .hero-btn { padding: 10px 13px; }
 }
+
+/* Kartu pusat dashboard */
+.dashboard-grid .module-card { --a:#fef36c; --b:#fdfead; position:relative; overflow:hidden; isolation:isolate; display:flex; flex-direction:column; height:100%; min-height:0; padding:24px; border:0; border-radius:20px; color:#fff; background:linear-gradient(140deg,var(--a),var(--b)); box-shadow:0 10px 24px rgba(20,50,100,.16); transition:transform .25s, box-shadow .25s; }
+.dashboard-grid .purchase-card { --a:#14b8a6; --b:#ECFDF1; }
+.dashboard-grid .production-card { --a:#EFB9B5; --b:#FEE7E6; }
+.dashboard-grid .module-card::before { content:""; position:absolute; inset:0; z-index:-1; background:radial-gradient(240px circle at var(--x,85%) var(--y,10%), rgba(255,255,255,.28), transparent 70%); }
+.dashboard-grid .module-card::after { display:none; }
+.dashboard-grid .module-card:hover, .dashboard-grid .module-card:focus-visible { transform:translateY(-6px); box-shadow:0 20px 36px rgba(20,50,100,.26); color:#fff; }
+.dashboard-grid .module-icon { width:52px; height:52px; margin:0 0 18px; display:grid; place-items:center; border-radius:14px; background:#fff; color:var(--b); font-size:24px; }
+.dashboard-grid .module-tag { display:none; }
+.dashboard-grid .module-card h3 { color:#fff; margin:0 0 8px; font-size:21px; letter-spacing:0; }
+.dashboard-grid .module-card p { color:rgba(255,255,255,.9); margin:0 0 16px; }
+.module-chips { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:20px; }
+.module-chips span { padding:4px 11px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(255,255,255,.18); }
+.dashboard-grid .module-link { margin-top:auto; display:flex; justify-content:space-between; align-items:center; padding:11px 16px; border-radius:12px; background:#fff; color:var(--b); font-weight:700; }
+.dashboard-grid .module-link i { transition:transform .25s; }
+.dashboard-grid .module-card:hover .module-link i { transform:translateX(6px); }
+@media (prefers-reduced-motion:reduce) { .dashboard-grid .module-card, .dashboard-grid .module-card:hover { transform:none; transition:none; } }
+
+/* Teks gelap untuk semua kartu */
+.dashboard-grid .module-card, .dashboard-grid .module-card:hover, .dashboard-grid .module-card:focus-visible, .dashboard-grid .module-card h3, .dashboard-grid .module-card p { color:#4a1f1c; }
+.dashboard-grid .module-card .module-icon, .dashboard-grid .module-card .module-link { color:#8f3f39; }
+.dashboard-grid .module-card .module-chips span { background:rgba(255,255,255,.55); }
 </style>
 
 <main class="container-fluid page-shell">
@@ -170,6 +193,7 @@ require __DIR__ . '/includes/header.php';
                 <span class="module-tag">COMMERCIAL</span>
                 <h3>Dashboard Penjualan</h3>
                 <p>Pantau aktivitas penjualan, pesanan pelanggan, dan perkembangan transaksi.</p>
+                <span class="module-chips"><span>Sales Order</span><span>Work Order</span><span>Logistik</span><span>Invoice</span></span>
                 <span class="module-link">Buka dashboard <i class="bi bi-arrow-right"></i></span>
             </a>
         </div>
@@ -179,6 +203,7 @@ require __DIR__ . '/includes/header.php';
                 <span class="module-tag">PROCUREMENT</span>
                 <h3>Dashboard Pembelian</h3>
                 <p>Telusuri informasi pembelian, kebutuhan material, dan aktivitas pengadaan.</p>
+                <span class="module-chips"><span>Purchase Request</span><span>Purchase Order</span><span>Bahan Baku</span></span>
                 <span class="module-link">Buka dashboard <i class="bi bi-arrow-right"></i></span>
             </a>
         </div>
@@ -187,8 +212,8 @@ require __DIR__ . '/includes/header.php';
                 <div class="module-icon"><i class="bi bi-gear-wide-connected"></i></div>
                 <span class="module-tag">OPERATIONS</span>
                 <h3>Dashboard Produksi</h3>
-                <p>Memantau keseluruhan proses produksi mulai dari Work Order, permintaan dan penyerahan bahan, 
-                    hingga progres produksi, pencapaian target setiap mesin, serta tingkat reject secara terintegrasi.</p>
+                <p>Pantau Work Order, bahan, progres produksi, target mesin, dan tingkat reject.</p>
+                <span class="module-chips"><span>Work Order</span><span>Target Mesin</span><span>Reject</span></span>
                 <span class="module-link">Buka dashboard <i class="bi bi-arrow-right"></i></span>
             </a>
         </div>
@@ -202,4 +227,13 @@ require __DIR__ . '/includes/header.php';
         </div>
     </section>
 </main>
+<script>
+// Sorotan cahaya mengikuti kursor
+document.querySelectorAll('.module-card').forEach(card => card.addEventListener('pointermove', e => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--x', (e.clientX - r.left) + 'px');
+    card.style.setProperty('--y', (e.clientY - r.top) + 'px');
+}));
+</script>
+
 <?php require __DIR__ . '/includes/footer.php'; ?>
