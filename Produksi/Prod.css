@@ -766,3 +766,231 @@
     }
 
 }
+
+/* ==================================================
+   PENYELARASAN GAYA DENGAN DASHBOARD PENJUALAN
+   (hanya tampilan; isi/informasi tidak berubah)
+================================================== */
+
+/* Header: ikon + judul + tombol sama dengan Penjualan */
+.production-dashboard {
+    background: #f5f7fc;
+    padding: 24px 28px;
+}
+
+/* Filter: kartu biru langit, input 42px & radius 8 */
+.production-filter {
+    background: #eaf2ff;
+    border: 1px solid #dce9fb;
+    border-radius: 15px;
+    padding: 16px 20px;
+}
+
+.production-filter-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 10px;
+    text-transform: none;
+    letter-spacing: 0;
+    color: #334e70;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.production-filter-title i {
+    margin-right: 0;
+    color: #0878d5;
+    font-size: 16px;
+}
+
+.production-filter-form input[type="date"],
+.production-filter-submit,
+.production-today {
+    height: 42px;
+    border-radius: 8px;
+}
+
+.production-filter-form input[type="date"] {
+    border: 1px solid #d8e4f3;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all .2s ease;
+}
+
+.production-filter-form input[type="date"]:focus {
+    border-color: #1684df;
+    box-shadow: 0 0 0 4px rgba(22, 132, 223, .10);
+}
+
+.production-filter-form .separator {
+    color: #7b8da5;
+    font-weight: 700;
+}
+
+.production-filter-submit {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 0 27px;
+}
+
+.production-today {
+    border: 1px solid #d8e4f3;
+    color: #52657f;
+    font-size: 12px;
+    font-weight: 700;
+    transition: all .2s ease;
+}
+
+.production-today:hover {
+    border-color: #a9cdf7;
+    background: #f0f7ff;
+}
+
+/* Kartu: putih, border tipis, sudut 14, bar atas 4px, hover naik */
+.production-card {
+    position: relative;
+    background: #ffffff;
+    border: 1px solid #e3eaf5;
+    border-top: 4px solid #38bdf8;
+    border-radius: 14px;
+    padding: 22px 24px;
+    box-shadow: 0 4px 18px rgba(30, 64, 120, .06);
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.production-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 13px 32px rgba(30, 64, 110, .10);
+}
+
+/* Pilihan warna kartu tetap (biru / hijau / oranye), kini sebagai bar atas */
+.production-card.blue-outline {
+    border-color: #e3eaf5;
+    border-top-color: #0875d1;
+}
+
+.production-card.green-outline {
+    border-color: #e3eaf5;
+    border-top-color: #00b77a;
+}
+
+.production-card.orange-outline {
+    border-color: #e3eaf5;
+    border-top-color: #ff925c;
+}
+
+/* Judul kartu: rata kiri, tanpa garis, huruf seperti Penjualan */
+.production-card-heading {
+    border-bottom: none;
+    padding-bottom: 0;
+    margin-bottom: 18px;
+}
+
+.production-card-heading h3 {
+    color: #17365d;
+    font-size: 15px;
+    letter-spacing: 0;
+}
+
+/* Isi kartu ringkasan & rasio: kotak bergaya "metric box" Penjualan */
+.production-donut-content {
+    padding: 16px 18px;
+    border: 1px solid #d6e8fb;
+    border-radius: 14px;
+    background: linear-gradient(120deg, #ffffff 40%, #e6f4ff);
+}
+
+.blue-outline .production-donut-content {
+    border-left: 5px solid #0875d1;
+}
+
+.green-outline .production-donut-content {
+    border-left: 5px solid #00b77a;
+    background: linear-gradient(120deg, #ffffff 40%, #e4f8ef);
+    border-color: #d3efe3;
+    border-left-color: #00b77a;
+}
+
+.production-ratio-content {
+    padding: 16px 18px;
+    border: 1px solid #ffe3d1;
+    border-left: 5px solid #ff925c;
+    border-radius: 14px;
+    background: linear-gradient(120deg, #ffffff 40%, #fff0e5);
+}
+
+.production-ratio-card .production-ratio-detail {
+    border-radius: 14px;
+    border: 1px solid #ffe3d1;
+    border-left: 5px solid #ff925c;
+    background: linear-gradient(120deg, #ffffff 40%, #fff7f0);
+    padding: 12px 18px;
+    margin-top: 14px;
+}
+
+.production-total,
+.production-target,
+.production-average {
+    border-radius: 999px;
+}
+
+.production-donut-center strong {
+    color: #0754a5;
+}
+
+.production-ratio-card .production-ratio-detail strong {
+    color: #17365d;
+}
+
+/* Kartu grafik pencapaian & reject: palet #FEE7E6 yang serasi */
+.production-chart-card {
+    border-top-color: #f4a6a0;
+}
+
+.production-chart-icon,
+.production-chart-icon.danger {
+    background: #FEE7E6;
+    color: #d9534f;
+}
+
+.production-average,
+.production-average.danger {
+    background: #FEE7E6;
+    color: #b8423d;
+}
+
+.production-chart-container {
+    background: #ffffff;
+    border: 1px solid #fbd3d0;
+    border-radius: 12px;
+    background-image: linear-gradient(180deg, rgba(254, 231, 230, .28), rgba(254, 231, 230, 0) 60%);
+}
+
+/* Footer catatan di bawah grafik: nada netral */
+.production-chart-card > div[style*="font-size:12px"] {
+    color: #8a6d00;
+}
+
+@media (max-width: 650px) {
+    .production-dashboard {
+        padding: 16px 12px;
+    }
+
+    .production-card {
+        padding: 18px 16px;
+    }
+
+    .production-donut-content,
+    .production-ratio-content {
+        padding: 14px;
+    }
+}
+
+@media print {
+    .production-card {
+        transform: none;
+        box-shadow: none;
+    }
+}

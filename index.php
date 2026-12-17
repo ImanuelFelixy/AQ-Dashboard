@@ -5,6 +5,82 @@ require __DIR__ . '/includes/header.php';
 ?>
 
 <style>
+
+/* =====================================================
+   JUDUL "PUSAT DASHBOARD" - cute
+   ===================================================== */
+.section-heading {
+    position: relative;
+    align-items: center;
+    margin: 44px 0 24px;
+    padding: 18px 24px 18px 28px;
+    border: 1px solid #dff0fb;
+    border-radius: 20px;
+    background: linear-gradient(110deg, #ffffff 0%, #f1faff 60%, #e3f4fd 100%);
+    box-shadow: 0 8px 22px rgba(56, 150, 214, .10);
+    overflow: hidden;
+}
+/* gelembung kecil dekoratif */
+.section-heading::after {
+    content: '';
+    position: absolute; right: 190px; top: -26px;
+    width: 90px; height: 90px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.95), rgba(143,208,247,.28) 70%);
+    border: 1px solid rgba(255, 255, 255, .9);
+    pointer-events: none;
+}
+.section-heading h2 {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 0 6px;
+    color: #0a2a5e;
+    font-size: 21px; font-weight: 800; letter-spacing: .6px;
+}
+/* ikon bulat kecil di depan judul */
+.section-heading h2::before {
+    content: '\F3E8';              /* bi-grid-fill */
+    font-family: 'bootstrap-icons';
+    display: grid; place-items: center;
+    width: 36px; height: 36px;
+    border-radius: 12px;
+    color: #fff; font-size: 16px;
+    background: linear-gradient(145deg, #3d8bf0, #0b4fb5);
+    box-shadow: 0 6px 14px rgba(11, 79, 181, .25);
+    animation: headingWiggle 3.6s ease-in-out infinite;
+}
+@keyframes headingWiggle {
+    0%, 86%, 100% { transform: rotate(0); }
+    90%           { transform: rotate(-10deg); }
+    95%           { transform: rotate(8deg); }
+}
+.section-heading p {
+    color: #5b7396; font-size: 13px; font-weight: 500;
+    padding-left: 46px;            /* sejajar dengan teks judul */
+}
+/* indikator "Sistem siap digunakan" jadi pil */
+.live-indicator {
+    position: relative; z-index: 1;
+    padding: 8px 15px;
+    color: #0f7a5c; font-size: 11.5px; font-weight: 700;
+    background: #fff;
+    border: 1px solid #cdeee0;
+    border-radius: 999px;
+    box-shadow: 0 6px 14px rgba(50, 185, 130, .14);
+}
+.live-indicator span { animation: livePulse 1.8s ease-out infinite; }
+@keyframes livePulse {
+    0%   { box-shadow: 0 0 0 0 rgba(50, 185, 130, .5); }
+    100% { box-shadow: 0 0 0 9px rgba(50, 185, 130, 0); }
+}
+@media (max-width: 767.98px) {
+    .section-heading { align-items: flex-start; padding: 16px 18px 16px 22px; }
+    .section-heading h2 { font-size: 18px; }
+    .section-heading p { padding-left: 0; }
+    .section-heading::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .section-heading h2::before, .live-indicator span { animation: none; }
+}
+
 /* =====================================================
    BANNER SELAMAT DATANG - sky blue + teks biru tua
    ===================================================== */
@@ -139,6 +215,74 @@ require __DIR__ . '/includes/header.php';
 .dashboard-grid .module-card, .dashboard-grid .module-card:hover, .dashboard-grid .module-card:focus-visible, .dashboard-grid .module-card h3, .dashboard-grid .module-card p { color:#4a1f1c; }
 .dashboard-grid .module-card .module-icon, .dashboard-grid .module-card .module-link { color:#8f3f39; }
 .dashboard-grid .module-card .module-chips span { background:rgba(255,255,255,.55); }
+
+/* =====================================================
+   KARTU SLOGAN "Sistem Dashboard Aquamate"
+   ===================================================== */
+.info-strip {
+    position: relative; overflow: hidden; isolation: isolate;
+    gap: 22px; margin-top: 32px; padding: 28px 32px;
+    border: 1px solid rgba(255, 255, 255, .85); border-radius: 22px;
+    background: linear-gradient(120deg, #eaf7ff 0%, #d4eefc 50%, #bfe3f9 100%);
+    box-shadow: 0 16px 36px rgba(56, 150, 214, .18);
+}
+.info-strip::before {
+    content: ''; position: absolute; z-index: -1; right: -70px; top: -120px;
+    width: 300px; height: 300px; border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .7);
+    box-shadow: 0 0 0 36px rgba(255, 255, 255, .22), 0 0 0 72px rgba(255, 255, 255, .13);
+}
+.info-strip::after {
+    content: ''; position: absolute; z-index: -1; left: -60px; bottom: -110px;
+    width: 260px; height: 260px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, .8), rgba(255, 255, 255, 0) 70%);
+}
+.info-strip-icon {
+    position: relative; flex: 0 0 64px; height: 64px; border-radius: 20px;
+    color: #fff; font-size: 28px;
+    background: linear-gradient(145deg, #3d8bf0, #0b4fb5);
+    box-shadow: 0 12px 24px rgba(11, 79, 181, .30), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+.info-strip-icon::after {
+    content: ''; position: absolute; inset: -7px; border-radius: 26px;
+    border: 2px solid rgba(21, 144, 230, .35);
+    animation: stripPulse 2.6s ease-out infinite;
+}
+@keyframes stripPulse {
+    0%   { transform: scale(.92); opacity: .9; }
+    100% { transform: scale(1.18); opacity: 0; }
+}
+.info-strip h3 {
+    margin: 0 0 10px; color: #0a2a5e;
+    font-size: 21px; font-weight: 800; letter-spacing: -.4px;
+}
+.info-strip h3 span {
+    background: linear-gradient(90deg, #0b4fb5, #1590e6);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.info-strip p {
+    margin: 0; color: #2f4a70;
+    font-size: 15px; font-weight: 700;
+}
+.slogan-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 7px 14px; border-radius: 999px;
+    color: #0a2a5e; font-size: 13px; font-weight: 800;
+    background: linear-gradient(135deg, var(--a), var(--b));
+    box-shadow: 0 6px 14px rgba(20, 50, 100, .12);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.slogan-chip:hover { transform: translateY(-2px); box-shadow: 0 10px 18px rgba(20, 50, 100, .18); }
+.slogan-chip i { font-size: 14px; }
+.slogan-chip.beli  { --a: #14b8a6; --b: #ECFDF1; color: #0b3d38; }
+.slogan-chip.jual  { --a: #fef36c; --b: #fdfead; color: #5b4a00; }
+.slogan-chip.prod  { --a: #EFB9B5; --b: #FEE7E6; color: #4a1f1c; }
+@media (max-width: 575.98px) {
+    .info-strip { padding: 22px 20px; gap: 16px; }
+    .info-strip-icon { flex-basis: 52px; height: 52px; font-size: 23px; border-radius: 16px; }
+    .info-strip h3 { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .info-strip-icon::after { animation: none; } }
 </style>
 
 <main class="container-fluid page-shell">
@@ -212,8 +356,8 @@ require __DIR__ . '/includes/header.php';
                 <div class="module-icon"><i class="bi bi-gear-wide-connected"></i></div>
                 <span class="module-tag">OPERATIONS</span>
                 <h3>Dashboard Produksi</h3>
-                <p>Pantau Work Order, bahan, progres produksi, target mesin, dan tingkat reject.</p>
-                <span class="module-chips"><span>Work Order</span><span>Target Mesin</span><span>Reject</span></span>
+                <p>Pantau Work Order, permintaan dan penyerahan bahan, yield penggunaan bahan, target mesin, dan tingkat reject.</p>
+                <span class="module-chips"><span>Work Order</span><span>PB</span><span>SB</span><span>Target Mesin</span><span>Reject</span></span>
                 <span class="module-link">Buka dashboard <i class="bi bi-arrow-right"></i></span>
             </a>
         </div>
@@ -222,7 +366,7 @@ require __DIR__ . '/includes/header.php';
     <section class="info-strip">
         <div class="info-strip-icon"><i class="bi bi-lightbulb"></i></div>
         <div>
-            <h3>Sistem Dashboard Aquamate</h3>
+            <h3>Sistem Dashboard <span>Aquamate</span></h3>
             <p>Pembelian Aman, Penjualan Nyaman, Produksi Jadi Andalan.</p>
         </div>
     </section>
