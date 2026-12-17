@@ -1,4 +1,3 @@
-
 <?php
 /*
 |--------------------------------------------------------------------------
@@ -177,7 +176,7 @@ if (isset($_GET['action'])) {
                 ) sb ON sb.no_pb = pb.no_pb
 
                 WHERE
-                    DATE(pb.tgl_trans)
+                    pb.tgl_trans
                     BETWEEN :tanggal_awal AND :tanggal_akhir
 
                     AND

@@ -59,10 +59,13 @@ if (isset($_GET['action']) && $_GET['action'] === 'detail_wo') {
                 
             LEFT JOIN (
                 SELECT
-                    no_wo,
-                    SUM(COALESCE(qty_reject, 0)) AS total_reject
-                FROM produksi
-                GROUP BY no_wo
+                    pr.no_wo,
+                    SUM(COALESCE(pr.qty_reject, 0)) AS total_reject
+                FROM produksi pr
+                INNER JOIN work_order w2
+                    ON w2.no_wo = pr.no_wo
+                WHERE w2.tgl_trans_wo BETWEEN :tanggal_awal_p AND :tanggal_akhir_p
+                GROUP BY pr.no_wo
             ) p ON p.no_wo = wo.no_wo
 
             WHERE
@@ -106,7 +109,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'detail_wo') {
                     )
                 )
 
-                AND DATE(wo.tgl_trans_wo) BETWEEN :tanggal_awal AND :tanggal_akhir
+                AND wo.tgl_trans_wo BETWEEN :tanggal_awal AND :tanggal_akhir
 
             ORDER BY wo.no_wo ASC
         ";
@@ -116,7 +119,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'detail_wo') {
         $stmt->execute([
             ':kategori' => $kategori,
             ':tanggal_awal' => $tanggalAwal,
-            ':tanggal_akhir' => $tanggalAkhir
+            ':tanggal_akhir' => $tanggalAkhir,
+            ':tanggal_awal_p' => $tanggalAwal,
+            ':tanggal_akhir_p' => $tanggalAkhir
         ]);
 
         $detailWO = $stmt->fetchAll(PDO::FETCH_ASSOC);

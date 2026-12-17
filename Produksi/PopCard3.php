@@ -1,4 +1,3 @@
-
 <?php
 /* =========================================================
    POPCARD 3 - RASIO PENGGUNAAN BAHAN
@@ -16,39 +15,21 @@ $kapasitasHarian = (float) (
    TAB 1 - TREN PRODUKSI HARIAN MESIN CUT
 ========================================================= */
 
-// Mengambil total m2_ok mesin CUT per tanggal
-$sqlTrenCUT = "
-    SELECT
-        DATE(tgl_update) AS tanggal,
-        COALESCE(SUM(m2_ok), 0) AS total_m2
-    FROM produksi
-    WHERE UPPER(TRIM(nama_mesin)) = 'CUT'
-      AND DATE(tgl_update) BETWEEN :tanggal_awal AND :tanggal_akhir
-    GROUP BY DATE(tgl_update)
-    ORDER BY DATE(tgl_update)
-";
-
-$stmtTrenCUT = $conn->prepare($sqlTrenCUT);
-$stmtTrenCUT->execute([
-    ':tanggal_awal' => $startDate,
-    ':tanggal_akhir' => $endDate
-]);
-
-$dataTrenCUT = $stmtTrenCUT->fetchAll(PDO::FETCH_KEY_PAIR);
-
 /* =========================================================
-   DETAIL PRODUKSI PER WO DAN TANGGAL
+   DETAIL PRODUKSI PER WO DAN TANGGAL (mesin CUT)
+   Satu query saja; tren harian dihitung dari hasilnya di PHP
+   (sebelumnya dua query terpisah ke tabel produksi).
 ========================================================= */
 
 $sqlDetailProduksi = "
     SELECT
         no_wo,
-        DATE(tgl_update) AS tanggal,
+        tgl_update AS tanggal,
         COALESCE(m2_ok, 0) AS luas
     FROM produksi
-    WHERE UPPER(TRIM(nama_mesin)) = 'CUT'
-      AND DATE(tgl_update) BETWEEN :tanggal_awal AND :tanggal_akhir
-    ORDER BY DATE(tgl_update), no_wo
+    WHERE tgl_update BETWEEN :tanggal_awal AND :tanggal_akhir
+      AND UPPER(TRIM(nama_mesin)) = 'CUT'
+    ORDER BY tgl_update, no_wo
 ";
 
 $stmtDetailProduksi = $conn->prepare($sqlDetailProduksi);
@@ -58,6 +39,13 @@ $stmtDetailProduksi->execute([
 ]);
 
 $dataDetailProduksi = $stmtDetailProduksi->fetchAll(PDO::FETCH_ASSOC);
+
+// Total m2_ok mesin CUT per tanggal (untuk grafik tren)
+$dataTrenCUT = [];
+foreach ($dataDetailProduksi as $barisProduksi) {
+    $tgl = $barisProduksi['tanggal'];
+    $dataTrenCUT[$tgl] = ($dataTrenCUT[$tgl] ?? 0) + (float) $barisProduksi['luas'];
+}
 
 // Membentuk seluruh tanggal dalam periode,
 // termasuk tanggal yang tidak memiliki produksi.
@@ -99,7 +87,7 @@ $sqlPenggunaanBahan = "
     FROM pp pp
     INNER JOIN items i
         ON i.kode_barang = pp.kode_barang
-    WHERE DATE(pp.tgl_trans) BETWEEN :tanggal_awal AND :tanggal_akhir
+    WHERE pp.tgl_trans BETWEEN :tanggal_awal AND :tanggal_akhir
       AND pp.kode_barang <> 'KACASISA'
       AND LOWER(i.nama_barang) NOT LIKE '%kaca sisa%'
     GROUP BY
@@ -132,7 +120,7 @@ foreach ($dataPenggunaanBahan as $bahan) {
 $sqlDetailBahan = "
     SELECT
         pp.kode_barang,
-        DATE(pp.tgl_trans) AS tanggal,
+        pp.tgl_trans AS tanggal,
         COALESCE(SUM(pp.keluar), 0) AS total_keluar,
         COALESCE(
             SUM(pp.keluar * COALESCE(i.m2, 0)),
@@ -141,11 +129,11 @@ $sqlDetailBahan = "
     FROM pp pp
     INNER JOIN items i
         ON i.kode_barang = pp.kode_barang
-    WHERE DATE(pp.tgl_trans) BETWEEN :tanggal_awal AND :tanggal_akhir
+    WHERE pp.tgl_trans BETWEEN :tanggal_awal AND :tanggal_akhir
       AND pp.kode_barang <> 'KACASISA'
       AND LOWER(i.nama_barang) NOT LIKE '%kaca sisa%'
-    GROUP BY pp.kode_barang, DATE(pp.tgl_trans)
-    ORDER BY pp.kode_barang, DATE(pp.tgl_trans)
+    GROUP BY pp.kode_barang, pp.tgl_trans
+    ORDER BY pp.kode_barang, pp.tgl_trans
 ";
 
 $stmtDetailBahan = $conn->prepare($sqlDetailBahan);

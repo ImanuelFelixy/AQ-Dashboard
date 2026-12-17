@@ -21,7 +21,9 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate)) {
 ?>
 
 <!-- Chart.js -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- defer: halaman tampil dulu, Chart.js dimuat tanpa memblokir render.
+     Aman karena semua pemakaian Chart ada di dalam DOMContentLoaded / fungsi. -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
 
 <!-- CSS Dashboard Produksi -->
 <link rel="stylesheet" href="prod.css">

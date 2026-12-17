@@ -67,12 +67,17 @@ $sqlWO = "
 
     FROM work_order wo
 
+    -- Total reject hanya dihitung untuk WO yang masuk periode filter
+    -- (WO di luar periode memang dibuang oleh WHERE di bawah, jadi hasil sama).
     LEFT JOIN (
         SELECT
-            no_wo,
-            SUM(COALESCE(qty_reject, 0)) AS total_reject
-        FROM produksi
-        GROUP BY no_wo
+            pr.no_wo,
+            SUM(COALESCE(pr.qty_reject, 0)) AS total_reject
+        FROM produksi pr
+        INNER JOIN work_order w2
+            ON w2.no_wo = pr.no_wo
+        WHERE w2.tgl_trans_wo BETWEEN :tanggal_awal_p AND :tanggal_akhir_p
+        GROUP BY pr.no_wo
     ) p ON p.no_wo = wo.no_wo
 
     WHERE
@@ -95,15 +100,17 @@ $sqlWO = "
             )
         )
 
-        AND DATE(wo.tgl_trans_wo) BETWEEN :tanggal_awal AND :tanggal_akhir
+        AND wo.tgl_trans_wo BETWEEN :tanggal_awal AND :tanggal_akhir
 
     GROUP BY kategori
 ";
 
 $stmtWO = $conn->prepare($sqlWO);
 $stmtWO->execute([
-    ':tanggal_awal' => $startDate,
-    ':tanggal_akhir' => $endDate
+    ':tanggal_awal'    => $startDate,
+    ':tanggal_akhir'   => $endDate,
+    ':tanggal_awal_p'  => $startDate,
+    ':tanggal_akhir_p' => $endDate
 ]);
 
 $hasilWO = $stmtWO->fetchAll(PDO::FETCH_ASSOC);
@@ -191,7 +198,7 @@ $sqlPB = "
         ON sb.no_pb = pb.no_pb
     LEFT JOIN items i
         ON i.kode_barang = pb.kode_barang
-    WHERE DATE(pb.tgl_trans) BETWEEN :tanggal_awal AND :tanggal_akhir
+    WHERE pb.tgl_trans BETWEEN :tanggal_awal AND :tanggal_akhir
     GROUP BY
         pb.no_pb,
         pb.tgl_trans,
@@ -273,7 +280,7 @@ $sqlLuasBahan = "
             kode_barang,
             SUM(COALESCE(keluar, 0)) AS total_keluar
         FROM pp
-        WHERE DATE(tgl_trans) BETWEEN :tanggal_awal AND :tanggal_akhir
+        WHERE tgl_trans BETWEEN :tanggal_awal AND :tanggal_akhir
         GROUP BY kode_barang
     ) bp
     INNER JOIN items i
@@ -291,47 +298,9 @@ $stmtLuasBahan->execute([
 $luasBahan = (float) $stmtLuasBahan->fetchColumn();
 
 
-// 2. Menghitung luas potong dari mesin CUT
-// Menggunakan tanggal produksi.tgl_update
-
-$sqlLuasPotong = "
-    SELECT
-        COALESCE(SUM(m2_ok), 0) AS total_luas_potong
-    FROM produksi
-    WHERE UPPER(TRIM(nama_mesin)) = 'CUT'
-      AND DATE(tgl_update) BETWEEN :tanggal_awal AND :tanggal_akhir
-";
-
-$stmtLuasPotong = $conn->prepare($sqlLuasPotong);
-
-$stmtLuasPotong->execute([
-    ':tanggal_awal' => $startDate,
-    ':tanggal_akhir' => $endDate
-]);
-
-$luasPotong = (float) $stmtLuasPotong->fetchColumn();
-
-
-// 3. Menghitung Offcut / Trim
-$offcut = $luasBahan - $luasPotong;
-
-
-// 4. Menghitung Yield
-$yield = ($luasBahan > 0)
-    ? ($luasPotong / $luasBahan) * 100
-    : 0;
-
-
-// 5. Menghitung Rasio Penggunaan Bahan
-$rasio = ($luasPotong > 0)
-    ? $luasBahan / $luasPotong
-    : 0;
-
-
-// 6. Menentukan status efisiensi
-$statusRasio = ($luasPotong > 0 && $rasio <= 1.20)
-    ? 'Efisien'
-    : 'Tidak Efisien';
+// 2-6. Luas potong (mesin CUT), Offcut, Yield, Rasio dan status efisiensi
+//      dihitung setelah query produksi per mesin di bawah, karena luas potong
+//      sama dengan total m2 OK mesin CUT pada query itu (tidak perlu query lagi).
 
 
 /*
@@ -418,6 +387,28 @@ $produksiMesin = [];
 foreach ($stmtMesin->fetchAll(PDO::FETCH_ASSOC) as $r) {
     $produksiMesin[$r['mesin']] = $r;
 }
+
+// --- Rasio penggunaan bahan (kartu 3) ---
+// Luas potong = total m2 OK mesin CUT pada periode
+$luasPotong = (float) ($produksiMesin['CUT']['total_m2'] ?? 0);
+
+// Offcut / Trim
+$offcut = $luasBahan - $luasPotong;
+
+// Yield
+$yield = ($luasBahan > 0)
+    ? ($luasPotong / $luasBahan) * 100
+    : 0;
+
+// Rasio penggunaan bahan
+$rasio = ($luasPotong > 0)
+    ? $luasBahan / $luasPotong
+    : 0;
+
+// Status efisiensi
+$statusRasio = ($luasPotong > 0 && $rasio <= 1.20)
+    ? 'Efisien'
+    : 'Tidak Efisien';
 
 // --- Reject per mesin ---
 $rejectNilai = [];   // null = mesin tidak ada aktivitas pada periode
